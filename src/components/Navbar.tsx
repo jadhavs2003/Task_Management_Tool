@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 
 const Navbar: React.FC = () => {
   return (
@@ -6,18 +7,18 @@ const Navbar: React.FC = () => {
       <div className="max-w-7xl px-4 sm:px-6 lg:px-12">
         <div className="flex items-center justify-end h-16">
           <div className="flex space-x-8">
-            <a
-              href="#"
+            <Link
+              href="/login"
               className="text-gray-800 font-semibold text-lg hover:text-blue-600 transition duration-300 ease-in-out"
             >
               Login
-            </a>
-            <a
-              href="#"
+            </Link>
+            <Link
+              href="/register"
               className="ml-4 px-4 py-2 bg-blue-600 text-white rounded-md shadow-md hover:bg-blue-700 transition transform hover:-translate-y-1 hover:scale-105 duration-300 ease-in-out"
             >
               Get Started
-            </a>
+            </Link>
           </div>
         </div>
       </div>
