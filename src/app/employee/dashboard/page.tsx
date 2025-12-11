@@ -204,7 +204,7 @@ export default function EmployeeDashboard() {
                         </div>
                         <div>
                             <p className="text-sm text-gray-600 font-medium">User ID</p>
-                            <p className="text-lg text-gray-900 mt-1 font-mono text-sm">{user.userId}</p>
+                            <p className="text-sm text-gray-900 mt-1 font-mono">{user.userId}</p>
                         </div>
                     </div>
                 </div>

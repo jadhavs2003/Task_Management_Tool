@@ -50,13 +50,17 @@ export default function RegistrationForm() {
       console.log('Registration response:', data);
 
       if (data.success) {
-        console.log('Registration successful, redirecting to employee dashboard');
+        console.log('Registration successful, redirecting to:', data.user.role === 'admin' ? '/admin/dashboard' : '/employee/dashboard');
 
         // Small delay to ensure cookie is set
         await new Promise(resolve => setTimeout(resolve, 100));
 
-        // Redirect to employee dashboard (all registrations are employees)
-        window.location.href = '/employee/dashboard';
+        // Redirect based on role
+        if (data.user.role === 'admin') {
+          window.location.href = '/admin/dashboard';
+        } else {
+          window.location.href = '/employee/dashboard';
+        }
       } else {
         console.error('Registration failed:', data.message);
         setError(data.message || 'Registration failed');
