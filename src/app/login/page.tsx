@@ -39,7 +39,7 @@ export default function LoginForm() {
         <div className="text-center mt-4">
           <p className="text-sm text-gray-600">
             Don't have an account?{' '}
-            <a href="#" className="text-blue-600 hover:text-blue-800">
+            <a href="/register" className="text-blue-600 hover:text-blue-800">
               Register here
             </a>
           </p>

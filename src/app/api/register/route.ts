@@ -1,0 +1,94 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { connectDB } from '@/app/lib/connectDB';
+import User from '@/app/models/register';
+
+export async function POST(request: NextRequest) {
+    try {
+        // Connect to database
+        await connectDB();
+
+        // Parse request body
+        const body = await request.json();
+        const { firstName, middleName, lastName, email, password, confirmPassword, mobileNumber, role } = body;
+
+        // Validation
+        if (!firstName || !lastName || !email || !password || !mobileNumber) {
+            return NextResponse.json(
+                { success: false, message: 'Please provide all required fields' },
+                { status: 400 }
+            );
+        }
+
+        // Check if passwords match
+        if (password !== confirmPassword) {
+            return NextResponse.json(
+                { success: false, message: 'Passwords do not match' },
+                { status: 400 }
+            );
+        }
+
+        // Check if user already exists
+        const existingUser = await User.findOne({ email: email.toLowerCase() });
+        if (existingUser) {
+            return NextResponse.json(
+                { success: false, message: 'User with this email already exists' },
+                { status: 409 }
+            );
+        }
+
+        // Create new user
+        const newUser = await User.create({
+            firstName,
+            middleName: middleName || undefined,
+            lastName,
+            email: email.toLowerCase(),
+            password, // Will be hashed by the pre-save hook
+            mobileNumber,
+            role: role || 'user', // Default to 'user' if not specified
+        });
+
+        // Return success response (without password)
+        return NextResponse.json(
+            {
+                success: true,
+                message: 'User registered successfully',
+                user: {
+                    id: newUser._id,
+                    firstName: newUser.firstName,
+                    middleName: newUser.middleName,
+                    lastName: newUser.lastName,
+                    email: newUser.email,
+                    mobileNumber: newUser.mobileNumber,
+                    role: newUser.role,
+                    createdAt: newUser.createdAt,
+                },
+            },
+            { status: 201 }
+        );
+    } catch (error: any) {
+        console.error('Registration error:', error);
+
+        // Handle validation errors
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map((err: any) => err.message);
+            return NextResponse.json(
+                { success: false, message: messages.join(', ') },
+                { status: 400 }
+            );
+        }
+
+        // Handle duplicate key error (email already exists)
+        if (error.code === 11000) {
+            return NextResponse.json(
+                { success: false, message: 'User with this email already exists' },
+                { status: 409 }
+            );
+        }
+
+        // Generic error
+        return NextResponse.json(
+            { success: false, message: 'Registration failed. Please try again.' },
+            { status: 500 }
+        );
+    }
+}

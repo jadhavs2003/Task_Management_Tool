@@ -7,13 +7,13 @@ const Navbar: React.FC = () => {
         <div className="flex items-center justify-end h-16">
           <div className="flex space-x-8">
             <a
-              href="#"
+              href="/login"
               className="text-gray-800 font-semibold text-lg hover:text-blue-600 transition duration-300 ease-in-out"
             >
               Login
             </a>
             <a
-              href="#"
+              href="/register"
               className="ml-4 px-4 py-2 bg-blue-600 text-white rounded-md shadow-md hover:bg-blue-700 transition transform hover:-translate-y-1 hover:scale-105 duration-300 ease-in-out"
             >
               Get Started
