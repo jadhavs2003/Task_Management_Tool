@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
             email: email.toLowerCase(),
             password, // Will be hashed by the pre-save hook
             mobileNumber,
-            role: role || 'user', // Default to 'user' if not specified
+            role: 'employee', // Always set role as employee for registrations
         });
 
         // Return success response (without password)
