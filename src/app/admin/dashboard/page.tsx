@@ -40,14 +40,6 @@ export default function AdminDashboard() {
         verifyAuth();
     }, [router]);
 
-    const handleLogout = async () => {
-        try {
-            await fetch('/api/auth/logout', { method: 'POST' });
-            router.push('/login');
-        } catch (error) {
-            console.error('Logout error:', error);
-        }
-    };
 
     if (loading) {
         return (
@@ -66,30 +58,18 @@ export default function AdminDashboard() {
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-cyan-50">
-            {/* Header */}
-            <header className="bg-white shadow-md">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-                    <div className="flex justify-between items-center">
-                        <div>
-                            <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                                Admin Dashboard
-                            </h1>
-                            <p className="text-sm text-gray-600 mt-1">
-                                Welcome back, {user.firstName} {user.lastName}
-                            </p>
-                        </div>
-                        <button
-                            onClick={handleLogout}
-                            className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-200 transform hover:scale-105 shadow-md"
-                        >
-                            Logout
-                        </button>
-                    </div>
-                </div>
-            </header>
-
             {/* Main Content */}
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                {/* Welcome Section */}
+                <div className="mb-8">
+                    <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+                        Admin Dashboard
+                    </h1>
+                    <p className="text-gray-600 mt-2">
+                        Welcome back, {user.firstName} {user.lastName}
+                    </p>
+                </div>
+
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                     <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-blue-600 transform hover:scale-105 transition-all duration-200">
