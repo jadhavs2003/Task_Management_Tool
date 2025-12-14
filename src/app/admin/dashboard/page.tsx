@@ -176,19 +176,20 @@ export default function AdminDashboard() {
 
             {/* Sidebar - Fixed, positioned below navbar */}
             <aside
-                className={`fixed top-16 left-0 bottom-0 z-40 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+                className={`fixed top-16 left-0 bottom-0 z-40 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out flex flex-col ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
                     }`}
             >
 
-                {/* Sidebar Navigation - Scrollable */}
-                <nav className="h-[calc(100vh-16rem)] px-4 py-6 space-y-2 overflow-y-auto">
+
+                {/* Sidebar Navigation - No scrollbar needed */}
+                <nav className="flex-1 px-4 py-6 space-y-2">
                     {menuItems.map((item) => (
                         <button
                             key={item.id}
                             onClick={() => handleMenuClick(item.id)}
                             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 ${activeMenuItem === item.id
-                                    ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
-                                    : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
+                                ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
+                                : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
                                 }`}
                         >
                             <div className="flex items-center space-x-3">
@@ -213,7 +214,7 @@ export default function AdminDashboard() {
                 </nav>
 
                 {/* Sidebar Footer - User Info (Fixed at bottom) */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 bg-white">
+                <div className="p-4 border-t border-gray-200 bg-white flex-shrink-0">
                     <div className="flex items-center space-x-3 px-2">
                         <div className="w-10 h-10 bg-gradient-to-br from-green-400 to-teal-400 rounded-full flex items-center justify-center text-white font-bold">
                             {user.firstName.charAt(0)}
