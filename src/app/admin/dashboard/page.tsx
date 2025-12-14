@@ -143,38 +143,52 @@ export default function AdminDashboard() {
     }
 
     return (
-        <div className="h-screen bg-gradient-to-br from-blue-50 via-white to-cyan-50 overflow-hidden">
-            {/* Sidebar - Fixed on all screen sizes */}
-            <aside
-                className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-                    }`}
-            >
-                {/* Sidebar Header */}
-                <div className="h-16 flex items-center justify-between px-6 border-b border-gray-200">
-                    <h2 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                        Menu
-                    </h2>
-                    {/* Close button for mobile */}
+        <div className="h-screen bg-gradient-to-br from-green-50 via-white to-teal-50 overflow-hidden">
+            {/* Fixed Navbar at Top */}
+            <nav className="fixed top-0 left-0 right-0 h-16 bg-white shadow-md z-50">
+                <div className="h-full px-4 lg:px-6 flex items-center justify-between">
+                    {/* Logo/Brand */}
+                    <div className="flex items-center space-x-4">
+                        {/* Mobile Menu Toggle */}
+                        <button
+                            onClick={toggleSidebar}
+                            className="lg:hidden text-gray-700 hover:text-green-600 focus:outline-none"
+                            aria-label="Toggle sidebar"
+                        >
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <h1 className="text-xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
+                            WorkHub Admin
+                        </h1>
+                    </div>
+
+                    {/* Logout Button */}
                     <button
-                        onClick={toggleSidebar}
-                        className="lg:hidden text-gray-500 hover:text-gray-700 focus:outline-none"
-                        aria-label="Close sidebar"
+                        onClick={handleLogout}
+                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-200 transform hover:scale-105 shadow-md font-semibold text-sm"
                     >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        Logout
                     </button>
                 </div>
+            </nav>
+
+            {/* Sidebar - Fixed, positioned below navbar */}
+            <aside
+                className={`fixed top-16 left-0 bottom-0 z-40 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+                    }`}
+            >
 
                 {/* Sidebar Navigation - Scrollable */}
-                <nav className="h-[calc(100vh-8rem)] px-4 py-6 space-y-2 overflow-y-auto">
+                <nav className="h-[calc(100vh-16rem)] px-4 py-6 space-y-2 overflow-y-auto">
                     {menuItems.map((item) => (
                         <button
                             key={item.id}
                             onClick={() => handleMenuClick(item.id)}
                             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 ${activeMenuItem === item.id
-                                ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-md'
-                                : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'
+                                    ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
+                                    : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
                                 }`}
                         >
                             <div className="flex items-center space-x-3">
@@ -201,7 +215,7 @@ export default function AdminDashboard() {
                 {/* Sidebar Footer - User Info (Fixed at bottom) */}
                 <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 bg-white">
                     <div className="flex items-center space-x-3 px-2">
-                        <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-cyan-400 rounded-full flex items-center justify-center text-white font-bold">
+                        <div className="w-10 h-10 bg-gradient-to-br from-green-400 to-teal-400 rounded-full flex items-center justify-center text-white font-bold">
                             {user.firstName.charAt(0)}
                             {user.lastName.charAt(0)}
                         </div>
@@ -218,35 +232,18 @@ export default function AdminDashboard() {
             {/* Overlay for mobile */}
             {isSidebarOpen && (
                 <div
-                    className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+                    className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
                     onClick={toggleSidebar}
                 ></div>
             )}
 
-            {/* Main Content Area - With left margin for sidebar on desktop */}
-            <div className="lg:ml-64 h-screen flex flex-col">
-                {/* Mobile Header with Menu Toggle */}
-                <div className="lg:hidden bg-white shadow-sm px-4 py-3 flex items-center justify-between">
-                    <button
-                        onClick={toggleSidebar}
-                        className="text-gray-700 hover:text-blue-600 focus:outline-none"
-                        aria-label="Open sidebar"
-                    >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
-                    <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                        Admin Dashboard
-                    </h1>
-                    <div className="w-6"></div> {/* Spacer for alignment */}
-                </div>
-
+            {/* Main Content Area - With top margin for navbar and left margin for sidebar on desktop */}
+            <div className="pt-16 lg:ml-64 h-screen flex flex-col">
                 {/* Main Content - Scrollable Area */}
                 <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
                     {/* Welcome Section */}
                     <div className="mb-8">
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+                        <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
                             Admin Dashboard
                         </h1>
                         <p className="text-gray-600 mt-2">
@@ -256,28 +253,28 @@ export default function AdminDashboard() {
 
                     {/* Stats Cards */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                        <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-blue-600 transform hover:scale-105 transition-all duration-200">
+                        <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-600 transform hover:scale-105 transition-all duration-200">
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="text-gray-600 text-sm font-medium">Total Users</p>
                                     <p className="text-3xl font-bold text-gray-900 mt-2">0</p>
                                 </div>
-                                <div className="bg-blue-100 rounded-full p-3">
-                                    <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div className="bg-green-100 rounded-full p-3">
+                                    <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                                     </svg>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-600 transform hover:scale-105 transition-all duration-200">
+                        <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-yellow-600 transform hover:scale-105 transition-all duration-200">
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="text-gray-600 text-sm font-medium">Active Tasks</p>
                                     <p className="text-3xl font-bold text-gray-900 mt-2">0</p>
                                 </div>
-                                <div className="bg-green-100 rounded-full p-3">
-                                    <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div className="bg-yellow-100 rounded-full p-3">
+                                    <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                     </svg>
                                 </div>
@@ -303,9 +300,9 @@ export default function AdminDashboard() {
                     <div className="bg-white rounded-xl shadow-lg p-8 mb-12">
                         <h2 className="text-2xl font-bold text-gray-900 mb-6">Quick Actions</h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <button className="p-6 border-2 border-blue-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 text-left group">
-                                <div className="bg-blue-100 rounded-full p-3 w-fit mb-4 group-hover:bg-blue-200 transition-colors">
-                                    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button className="p-6 border-2 border-green-200 rounded-lg hover:border-green-500 hover:bg-green-50 transition-all duration-200 text-left group">
+                                <div className="bg-green-100 rounded-full p-3 w-fit mb-4 group-hover:bg-green-200 transition-colors">
+                                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
                                     </svg>
                                 </div>
@@ -313,9 +310,9 @@ export default function AdminDashboard() {
                                 <p className="text-sm text-gray-600 mt-1">Add a new task</p>
                             </button>
 
-                            <button className="p-6 border-2 border-green-200 rounded-lg hover:border-green-500 hover:bg-green-50 transition-all duration-200 text-left group">
-                                <div className="bg-green-100 rounded-full p-3 w-fit mb-4 group-hover:bg-green-200 transition-colors">
-                                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <button className="p-6 border-2 border-blue-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 text-left group">
+                                <div className="bg-blue-100 rounded-full p-3 w-fit mb-4 group-hover:bg-blue-200 transition-colors">
+                                    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                     </svg>
                                 </div>
@@ -361,7 +358,7 @@ export default function AdminDashboard() {
                             <div>
                                 <p className="text-sm text-gray-600 font-medium">Role</p>
                                 <p className="text-lg">
-                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
                                         {user.role.toUpperCase()}
                                     </span>
                                 </p>

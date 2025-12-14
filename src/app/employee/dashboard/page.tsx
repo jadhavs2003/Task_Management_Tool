@@ -51,6 +51,15 @@ export default function EmployeeDashboard() {
         setIsSidebarOpen(false); // Close sidebar on mobile after clicking
     };
 
+    const handleLogout = async () => {
+        try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            router.push('/login');
+        } catch (error) {
+            console.error('Logout error:', error);
+        }
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-teal-50">
@@ -127,37 +136,52 @@ export default function EmployeeDashboard() {
 
     return (
         <div className="h-screen bg-gradient-to-br from-green-50 via-white to-teal-50 overflow-hidden">
-            {/* Sidebar - Fixed on all screen sizes */}
-            <aside
-                className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-                    }`}
-            >
-                {/* Sidebar Header */}
-                <div className="h-16 flex items-center justify-between px-6 border-b border-gray-200">
-                    <h2 className="text-lg font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                        Menu
-                    </h2>
-                    {/* Close button for mobile */}
+            {/* Fixed Navbar at Top */}
+            <nav className="fixed top-0 left-0 right-0 h-16 bg-white shadow-md z-50">
+                <div className="h-full px-4 lg:px-6 flex items-center justify-between">
+                    {/* Logo/Brand */}
+                    <div className="flex items-center space-x-4">
+                        {/* Mobile Menu Toggle */}
+                        <button
+                            onClick={toggleSidebar}
+                            className="lg:hidden text-gray-700 hover:text-green-600 focus:outline-none"
+                            aria-label="Toggle sidebar"
+                        >
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <h1 className="text-xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
+                            WorkHub Employee
+                        </h1>
+                    </div>
+
+                    {/* Logout Button */}
                     <button
-                        onClick={toggleSidebar}
-                        className="lg:hidden text-gray-500 hover:text-gray-700 focus:outline-none"
-                        aria-label="Close sidebar"
+                        onClick={handleLogout}
+                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-200 transform hover:scale-105 shadow-md font-semibold text-sm"
                     >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        Logout
                     </button>
                 </div>
+            </nav>
+
+            {/* Sidebar - Fixed, positioned below navbar */}
+            <aside
+                className={`fixed top-16 left-0 bottom-0 z-40 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+                    }`}
+            >
+                
 
                 {/* Sidebar Navigation - Scrollable */}
-                <nav className="h-[calc(100vh-8rem)] px-4 py-6 space-y-2 overflow-y-auto">
+                <nav className="h-[calc(100vh-16rem)] px-4 py-6 space-y-2 overflow-y-auto">
                     {menuItems.map((item) => (
                         <button
                             key={item.id}
                             onClick={() => handleMenuClick(item.id)}
                             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 ${activeMenuItem === item.id
-                                    ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
-                                    : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
+                                ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
+                                : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
                                 }`}
                         >
                             <div className="flex items-center space-x-3">
@@ -169,8 +193,8 @@ export default function EmployeeDashboard() {
                             {item.badge && (
                                 <span
                                     className={`px-2 py-1 text-xs font-semibold rounded-full ${activeMenuItem === item.id
-                                            ? 'bg-white text-green-600'
-                                            : 'bg-green-100 text-green-600'
+                                        ? 'bg-white text-green-600'
+                                        : 'bg-green-100 text-green-600'
                                         }`}
                                 >
                                     {item.badge}
@@ -200,30 +224,13 @@ export default function EmployeeDashboard() {
             {/* Overlay for mobile */}
             {isSidebarOpen && (
                 <div
-                    className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+                    className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
                     onClick={toggleSidebar}
                 ></div>
             )}
 
-            {/* Main Content Area - With left margin for sidebar on desktop */}
-            <div className="lg:ml-64 h-screen flex flex-col">
-                {/* Mobile Header with Menu Toggle */}
-                <div className="lg:hidden bg-white shadow-sm px-4 py-3 flex items-center justify-between">
-                    <button
-                        onClick={toggleSidebar}
-                        className="text-gray-700 hover:text-green-600 focus:outline-none"
-                        aria-label="Open sidebar"
-                    >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
-                    <h1 className="text-lg font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                        Employee Dashboard
-                    </h1>
-                    <div className="w-6"></div> {/* Spacer for alignment */}
-                </div>
-
+            {/* Main Content Area - With top margin for navbar and left margin for sidebar on desktop */}
+            <div className="pt-16 lg:ml-64 h-screen flex flex-col">
                 {/* Main Content - Scrollable Area */}
                 <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
                     {/* Welcome Section */}
