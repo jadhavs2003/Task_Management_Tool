@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { verifyToken } from '@/app/lib/jwt';
+import { verifyToken } from '@/lib/auth';
+import { unauthorizedResponse, handleApiError } from '@/lib/api';
+import type { VerifyResponse } from '@/types';
 
 export async function GET(request: NextRequest) {
     try {
@@ -9,41 +11,31 @@ export async function GET(request: NextRequest) {
         const token = cookieStore.get('auth-token')?.value;
 
         if (!token) {
-            return NextResponse.json(
-                { success: false, message: 'Not authenticated' },
-                { status: 401 }
-            );
+            return unauthorizedResponse('Not authenticated');
         }
 
         // Verify token
         const payload = verifyToken(token);
 
         if (!payload) {
-            return NextResponse.json(
-                { success: false, message: 'Invalid or expired token' },
-                { status: 401 }
-            );
+            return unauthorizedResponse('Invalid or expired token');
         }
 
         // Return user data
-        return NextResponse.json(
-            {
-                success: true,
-                user: {
-                    userId: payload.userId,
-                    email: payload.email,
-                    role: payload.role,
-                    firstName: payload.firstName,
-                    lastName: payload.lastName,
-                },
+        const response: VerifyResponse = {
+            success: true,
+            user: {
+                userId: payload.userId,
+                email: payload.email,
+                role: payload.role,
+                firstName: payload.firstName,
+                lastName: payload.lastName,
             },
-            { status: 200 }
-        );
+        };
+
+        return NextResponse.json(response, { status: 200 });
     } catch (error: any) {
         console.error('Auth verification error:', error);
-        return NextResponse.json(
-            { success: false, message: 'Authentication verification failed' },
-            { status: 500 }
-        );
+        return handleApiError(error);
     }
 }

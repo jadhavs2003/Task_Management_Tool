@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { successResponse, handleApiError } from '@/lib/api';
 
 export async function POST(request: NextRequest) {
     try {
@@ -16,9 +17,6 @@ export async function POST(request: NextRequest) {
         );
     } catch (error: any) {
         console.error('Logout error:', error);
-        return NextResponse.json(
-            { success: false, message: 'Logout failed' },
-            { status: 500 }
-        );
+        return handleApiError(error);
     }
 }

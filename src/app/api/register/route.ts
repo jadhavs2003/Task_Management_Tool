@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { connectDB } from '@/app/lib/connectDB';
-import User from '@/app/models/register';
+import { connectDB } from '@/lib/db';
+import { User } from '@/models';
+import { handleApiError, conflictResponse, validationErrorResponse } from '@/lib/api';
+import { isValidEmail, isValidMobileNumber, isValidPassword, validateRequiredFields } from '@/utils';
+import type { RegisterData, UserProfile } from '@/types';
 
 export async function POST(request: NextRequest) {
     try {
@@ -8,32 +11,42 @@ export async function POST(request: NextRequest) {
         await connectDB();
 
         // Parse request body
-        const body = await request.json();
-        const { firstName, middleName, lastName, email, password, confirmPassword, mobileNumber, role } = body;
+        const body: RegisterData = await request.json();
+        const { firstName, middleName, lastName, email, password, confirmPassword, mobileNumber } = body;
 
-        // Validation
-        if (!firstName || !lastName || !email || !password || !mobileNumber) {
-            return NextResponse.json(
-                { success: false, message: 'Please provide all required fields' },
-                { status: 400 }
+        // Validate required fields
+        const validation = validateRequiredFields(body, ['firstName', 'lastName', 'email', 'password', 'mobileNumber']);
+        if (!validation.isValid) {
+            return validationErrorResponse(
+                `Missing required fields: ${validation.missingFields?.join(', ')}`
             );
+        }
+
+        // Validate email format
+        if (!isValidEmail(email)) {
+            return validationErrorResponse('Please provide a valid email address');
+        }
+
+        // Validate mobile number
+        if (!isValidMobileNumber(mobileNumber)) {
+            return validationErrorResponse('Please provide a valid mobile number (10-15 digits)');
+        }
+
+        // Validate password
+        const passwordValidation = isValidPassword(password);
+        if (!passwordValidation.isValid) {
+            return validationErrorResponse(passwordValidation.message || 'Invalid password');
         }
 
         // Check if passwords match
         if (password !== confirmPassword) {
-            return NextResponse.json(
-                { success: false, message: 'Passwords do not match' },
-                { status: 400 }
-            );
+            return validationErrorResponse('Passwords do not match');
         }
 
         // Check if user already exists
         const existingUser = await User.findOne({ email: email.toLowerCase() });
         if (existingUser) {
-            return NextResponse.json(
-                { success: false, message: 'User with this email already exists' },
-                { status: 409 }
-            );
+            return conflictResponse('User with this email already exists');
         }
 
         // Create new user
@@ -48,47 +61,29 @@ export async function POST(request: NextRequest) {
         });
 
         // Return success response (without password)
+        const userProfile: UserProfile = {
+            id: (newUser._id as any).toString(),
+            firstName: newUser.firstName,
+            middleName: newUser.middleName,
+            lastName: newUser.lastName,
+            email: newUser.email,
+            mobileNumber: newUser.mobileNumber,
+            role: newUser.role,
+            isActive: newUser.isActive,
+            createdAt: newUser.createdAt,
+            updatedAt: newUser.updatedAt,
+        };
+
         return NextResponse.json(
             {
                 success: true,
                 message: 'User registered successfully',
-                user: {
-                    id: newUser._id,
-                    firstName: newUser.firstName,
-                    middleName: newUser.middleName,
-                    lastName: newUser.lastName,
-                    email: newUser.email,
-                    mobileNumber: newUser.mobileNumber,
-                    role: newUser.role,
-                    createdAt: newUser.createdAt,
-                },
+                user: userProfile,
             },
             { status: 201 }
         );
     } catch (error: any) {
         console.error('Registration error:', error);
-
-        // Handle validation errors
-        if (error.name === 'ValidationError') {
-            const messages = Object.values(error.errors).map((err: any) => err.message);
-            return NextResponse.json(
-                { success: false, message: messages.join(', ') },
-                { status: 400 }
-            );
-        }
-
-        // Handle duplicate key error (email already exists)
-        if (error.code === 11000) {
-            return NextResponse.json(
-                { success: false, message: 'User with this email already exists' },
-                { status: 409 }
-            );
-        }
-
-        // Generic error
-        return NextResponse.json(
-            { success: false, message: 'Registration failed. Please try again.' },
-            { status: 500 }
-        );
+        return handleApiError(error);
     }
 }

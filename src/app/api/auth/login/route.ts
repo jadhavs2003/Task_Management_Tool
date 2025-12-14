@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { connectDB } from '@/app/lib/connectDB';
-import User from '@/app/models/register';
-import { generateToken } from '@/app/lib/jwt';
 import { cookies } from 'next/headers';
-
-// Fixed admin credentials
-const ADMIN_EMAIL = 'admin@gmail.com';
-const ADMIN_PASSWORD = 'admin@2025';
+import { connectDB } from '@/lib/db';
+import { User } from '@/models';
+import { generateToken } from '@/lib/auth';
+import { env } from '@/config';
+import { successResponse, unauthorizedResponse, forbiddenResponse, handleApiError } from '@/lib/api';
+import { isValidEmail } from '@/utils';
+import type { AuthResponse } from '@/types';
 
 export async function POST(request: NextRequest) {
     try {
@@ -22,13 +22,20 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        if (!isValidEmail(email)) {
+            return NextResponse.json(
+                { success: false, message: 'Please provide a valid email address' },
+                { status: 400 }
+            );
+        }
+
         // Check if admin login
-        if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-            if (password === ADMIN_PASSWORD) {
+        if (email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase()) {
+            if (password === env.ADMIN_PASSWORD) {
                 // Generate JWT token for admin
                 const token = generateToken({
                     userId: 'admin-001',
-                    email: ADMIN_EMAIL,
+                    email: env.ADMIN_EMAIL,
                     role: 'admin',
                     firstName: 'Admin',
                     lastName: 'User',
@@ -44,26 +51,22 @@ export async function POST(request: NextRequest) {
                     path: '/',
                 });
 
-                return NextResponse.json(
-                    {
-                        success: true,
-                        message: 'Admin login successful',
-                        user: {
-                            userId: 'admin-001',
-                            email: ADMIN_EMAIL,
-                            role: 'admin',
-                            firstName: 'Admin',
-                            lastName: 'User',
-                        },
-                        redirectTo: '/admin/dashboard',
+                const response: AuthResponse = {
+                    success: true,
+                    message: 'Admin login successful',
+                    user: {
+                        userId: 'admin-001',
+                        email: env.ADMIN_EMAIL,
+                        role: 'admin',
+                        firstName: 'Admin',
+                        lastName: 'User',
                     },
-                    { status: 200 }
-                );
+                    redirectTo: '/admin/dashboard',
+                };
+
+                return NextResponse.json(response, { status: 200 });
             } else {
-                return NextResponse.json(
-                    { success: false, message: 'Invalid admin credentials' },
-                    { status: 401 }
-                );
+                return unauthorizedResponse('Invalid admin credentials');
             }
         }
 
@@ -74,36 +77,24 @@ export async function POST(request: NextRequest) {
         const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
         if (!user) {
-            return NextResponse.json(
-                { success: false, message: 'Invalid email or password' },
-                { status: 401 }
-            );
+            return unauthorizedResponse('Invalid email or password');
         }
 
         // Check if user is an employee
         if (user.role !== 'employee') {
-            return NextResponse.json(
-                { success: false, message: 'Access denied. Employee credentials required.' },
-                { status: 403 }
-            );
+            return forbiddenResponse('Access denied. Employee credentials required.');
         }
 
         // Verify password
         const isPasswordValid = await user.comparePassword(password);
 
         if (!isPasswordValid) {
-            return NextResponse.json(
-                { success: false, message: 'Invalid email or password' },
-                { status: 401 }
-            );
+            return unauthorizedResponse('Invalid email or password');
         }
 
         // Check if user is active
         if (!user.isActive) {
-            return NextResponse.json(
-                { success: false, message: 'Account is inactive. Please contact admin.' },
-                { status: 403 }
-            );
+            return forbiddenResponse('Account is inactive. Please contact admin.');
         }
 
         // Generate JWT token for employee
@@ -125,26 +116,22 @@ export async function POST(request: NextRequest) {
             path: '/',
         });
 
-        return NextResponse.json(
-            {
-                success: true,
-                message: 'Login successful',
-                user: {
-                    userId: (user._id as any).toString(),
-                    email: user.email,
-                    role: user.role,
-                    firstName: user.firstName,
-                    lastName: user.lastName,
-                },
-                redirectTo: '/employee/dashboard',
+        const response: AuthResponse = {
+            success: true,
+            message: 'Login successful',
+            user: {
+                userId: (user._id as any).toString(),
+                email: user.email,
+                role: user.role,
+                firstName: user.firstName,
+                lastName: user.lastName,
             },
-            { status: 200 }
-        );
+            redirectTo: '/employee/dashboard',
+        };
+
+        return NextResponse.json(response, { status: 200 });
     } catch (error: any) {
         console.error('Login error:', error);
-        return NextResponse.json(
-            { success: false, message: 'Login failed. Please try again.' },
-            { status: 500 }
-        );
+        return handleApiError(error);
     }
 }
