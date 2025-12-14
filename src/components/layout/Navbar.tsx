@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import PublicNavbar from "./PublicNavbar";
-import DashboardNavbar from "./DashboardNavbar";
+import PublicNavbar from "./public/PublicNavbar";
+import DashboardNavbar from "./dashboard/DashboardNavbar";
 
 const Navbar: React.FC = () => {
   const pathname = usePathname();
