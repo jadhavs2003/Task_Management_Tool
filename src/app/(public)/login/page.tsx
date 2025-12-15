@@ -33,22 +33,19 @@ export default function LoginForm() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(formData),
+        credentials: 'include', // Ensure cookies are included
       });
 
       const data = await response.json();
 
       if (response.ok && data.success) {
-        // Redirect based on role
-        if (data.redirectTo) {
-          router.push(data.redirectTo);
-        } else {
-          // Fallback redirection
-          if (data.user.role === 'admin') {
-            router.push('/admin/dashboard');
-          } else if (data.user.role === 'employee') {
-            router.push('/employee/dashboard');
-          }
-        }
+        // Use window.location.href instead of router.push to ensure
+        // cookies are properly set before navigation
+        const redirectUrl = data.redirectTo ||
+          (data.user.role === 'admin' ? '/admin/dashboard' : '/employee/dashboard');
+
+        // Force a full page reload to ensure cookie is sent with next request
+        window.location.href = redirectUrl;
       } else {
         setError(data.message || 'Login failed. Please try again.');
       }

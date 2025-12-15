@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/database';
 import { User } from '@/models';
 import { generateToken } from '@/lib/auth';
-import { cookies } from 'next/headers';
 import { env, APP_CONFIG } from '@/config';
 import { AuthResponse, LoginFormData } from '@/types';
 
@@ -36,17 +35,8 @@ export async function POST(request: NextRequest) {
                     lastName: 'User',
                 });
 
-                // Set cookie
-                const cookieStore = await cookies();
-                cookieStore.set(APP_CONFIG.cookie.name, token, {
-                    httpOnly: APP_CONFIG.cookie.httpOnly,
-                    secure: env.NODE_ENV === 'production',
-                    sameSite: APP_CONFIG.cookie.sameSite,
-                    maxAge: APP_CONFIG.cookie.maxAge,
-                    path: APP_CONFIG.cookie.path,
-                });
-
-                return NextResponse.json<AuthResponse>(
+                // Create response with cookie
+                const response = NextResponse.json<AuthResponse>(
                     {
                         success: true,
                         message: 'Admin login successful',
@@ -61,6 +51,17 @@ export async function POST(request: NextRequest) {
                     },
                     { status: 200 }
                 );
+
+                // Set cookie in response
+                response.cookies.set(APP_CONFIG.cookie.name, token, {
+                    httpOnly: APP_CONFIG.cookie.httpOnly,
+                    secure: env.NODE_ENV === 'production',
+                    sameSite: APP_CONFIG.cookie.sameSite,
+                    maxAge: APP_CONFIG.cookie.maxAge,
+                    path: APP_CONFIG.cookie.path,
+                });
+
+                return response;
             } else {
                 return NextResponse.json<AuthResponse>(
                     { success: false, message: 'Invalid admin credentials' },
@@ -117,17 +118,8 @@ export async function POST(request: NextRequest) {
             lastName: user.lastName,
         });
 
-        // Set cookie
-        const cookieStore = await cookies();
-        cookieStore.set(APP_CONFIG.cookie.name, token, {
-            httpOnly: APP_CONFIG.cookie.httpOnly,
-            secure: env.NODE_ENV === 'production',
-            sameSite: APP_CONFIG.cookie.sameSite,
-            maxAge: APP_CONFIG.cookie.maxAge,
-            path: APP_CONFIG.cookie.path,
-        });
-
-        return NextResponse.json<AuthResponse>(
+        // Create response with cookie
+        const response = NextResponse.json<AuthResponse>(
             {
                 success: true,
                 message: 'Login successful',
@@ -142,6 +134,17 @@ export async function POST(request: NextRequest) {
             },
             { status: 200 }
         );
+
+        // Set cookie in response
+        response.cookies.set(APP_CONFIG.cookie.name, token, {
+            httpOnly: APP_CONFIG.cookie.httpOnly,
+            secure: env.NODE_ENV === 'production',
+            sameSite: APP_CONFIG.cookie.sameSite,
+            maxAge: APP_CONFIG.cookie.maxAge,
+            path: APP_CONFIG.cookie.path,
+        });
+
+        return response;
     } catch (error: any) {
         console.error('Login error:', error);
         return NextResponse.json<AuthResponse>(

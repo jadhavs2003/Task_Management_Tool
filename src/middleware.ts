@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { verifyToken } from '@/lib/auth/jwt';
+import { decodeJWT } from '@/lib/auth/jwt-edge';
 import { APP_CONFIG } from '@/config';
 
 /**
  * Middleware for route protection and role-based access control
  * Runs on every request to protected routes
+ * Note: Uses Edge Runtime compatible JWT decoding
  */
 export function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
@@ -30,10 +31,10 @@ export function middleware(request: NextRequest) {
         return NextResponse.redirect(loginUrl);
     }
 
-    // Verify token
-    const user = verifyToken(token);
+    // Decode and verify token (Edge Runtime compatible)
+    const user = decodeJWT(token);
 
-    // If token is invalid, redirect to login
+    // If token is invalid or expired, redirect to login
     if (!user) {
         const loginUrl = new URL(APP_CONFIG.routes.public.login, request.url);
         loginUrl.searchParams.set('redirect', pathname);
