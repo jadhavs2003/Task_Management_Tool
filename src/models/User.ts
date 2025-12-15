@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { UserRole } from '@/types';
 
 // Interface for User document
 export interface IUser extends Document {
@@ -9,7 +10,7 @@ export interface IUser extends Document {
     email: string;
     password: string;
     mobileNumber: string;
-    role: 'admin' | 'employee' | 'user';
+    role: UserRole;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;
@@ -64,7 +65,7 @@ const UserSchema = new Schema<IUser>(
         role: {
             type: String,
             enum: ['admin', 'employee', 'user'],
-            default: 'user',
+            default: 'employee',
         },
         isActive: {
             type: Boolean,

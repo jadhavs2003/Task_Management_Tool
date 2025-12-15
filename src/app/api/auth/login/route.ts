@@ -1,34 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { connectDB } from '@/app/lib/connectDB';
-import User from '@/app/models/register';
-import { generateToken } from '@/app/lib/jwt';
+import { connectDB } from '@/lib/database';
+import { User } from '@/models';
+import { generateToken } from '@/lib/auth';
 import { cookies } from 'next/headers';
+import { env, APP_CONFIG } from '@/config';
+import { AuthResponse, LoginFormData } from '@/types';
 
-// Fixed admin credentials
-const ADMIN_EMAIL = 'admin@gmail.com';
-const ADMIN_PASSWORD = 'admin@2025';
-
+/**
+ * POST /api/auth/login
+ * Authenticate user and return JWT token
+ */
 export async function POST(request: NextRequest) {
     try {
         // Parse request body
-        const body = await request.json();
+        const body: LoginFormData = await request.json();
         const { email, password } = body;
 
         // Validation
         if (!email || !password) {
-            return NextResponse.json(
+            return NextResponse.json<AuthResponse>(
                 { success: false, message: 'Please provide email and password' },
                 { status: 400 }
             );
         }
 
         // Check if admin login
-        if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-            if (password === ADMIN_PASSWORD) {
+        if (email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase()) {
+            if (password === env.ADMIN_PASSWORD) {
                 // Generate JWT token for admin
                 const token = generateToken({
                     userId: 'admin-001',
-                    email: ADMIN_EMAIL,
+                    email: env.ADMIN_EMAIL,
                     role: 'admin',
                     firstName: 'Admin',
                     lastName: 'User',
@@ -36,31 +38,31 @@ export async function POST(request: NextRequest) {
 
                 // Set cookie
                 const cookieStore = await cookies();
-                cookieStore.set('auth-token', token, {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === 'production',
-                    sameSite: 'lax',
-                    maxAge: 60 * 60 * 24 * 7, // 7 days
-                    path: '/',
+                cookieStore.set(APP_CONFIG.cookie.name, token, {
+                    httpOnly: APP_CONFIG.cookie.httpOnly,
+                    secure: env.NODE_ENV === 'production',
+                    sameSite: APP_CONFIG.cookie.sameSite,
+                    maxAge: APP_CONFIG.cookie.maxAge,
+                    path: APP_CONFIG.cookie.path,
                 });
 
-                return NextResponse.json(
+                return NextResponse.json<AuthResponse>(
                     {
                         success: true,
                         message: 'Admin login successful',
                         user: {
                             userId: 'admin-001',
-                            email: ADMIN_EMAIL,
+                            email: env.ADMIN_EMAIL,
                             role: 'admin',
                             firstName: 'Admin',
                             lastName: 'User',
                         },
-                        redirectTo: '/admin/dashboard',
+                        redirectTo: APP_CONFIG.routes.dashboard.admin,
                     },
                     { status: 200 }
                 );
             } else {
-                return NextResponse.json(
+                return NextResponse.json<AuthResponse>(
                     { success: false, message: 'Invalid admin credentials' },
                     { status: 401 }
                 );
@@ -74,7 +76,7 @@ export async function POST(request: NextRequest) {
         const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
         if (!user) {
-            return NextResponse.json(
+            return NextResponse.json<AuthResponse>(
                 { success: false, message: 'Invalid email or password' },
                 { status: 401 }
             );
@@ -82,7 +84,7 @@ export async function POST(request: NextRequest) {
 
         // Check if user is an employee
         if (user.role !== 'employee') {
-            return NextResponse.json(
+            return NextResponse.json<AuthResponse>(
                 { success: false, message: 'Access denied. Employee credentials required.' },
                 { status: 403 }
             );
@@ -92,7 +94,7 @@ export async function POST(request: NextRequest) {
         const isPasswordValid = await user.comparePassword(password);
 
         if (!isPasswordValid) {
-            return NextResponse.json(
+            return NextResponse.json<AuthResponse>(
                 { success: false, message: 'Invalid email or password' },
                 { status: 401 }
             );
@@ -100,7 +102,7 @@ export async function POST(request: NextRequest) {
 
         // Check if user is active
         if (!user.isActive) {
-            return NextResponse.json(
+            return NextResponse.json<AuthResponse>(
                 { success: false, message: 'Account is inactive. Please contact admin.' },
                 { status: 403 }
             );
@@ -117,15 +119,15 @@ export async function POST(request: NextRequest) {
 
         // Set cookie
         const cookieStore = await cookies();
-        cookieStore.set('auth-token', token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
-            maxAge: 60 * 60 * 24 * 7, // 7 days
-            path: '/',
+        cookieStore.set(APP_CONFIG.cookie.name, token, {
+            httpOnly: APP_CONFIG.cookie.httpOnly,
+            secure: env.NODE_ENV === 'production',
+            sameSite: APP_CONFIG.cookie.sameSite,
+            maxAge: APP_CONFIG.cookie.maxAge,
+            path: APP_CONFIG.cookie.path,
         });
 
-        return NextResponse.json(
+        return NextResponse.json<AuthResponse>(
             {
                 success: true,
                 message: 'Login successful',
@@ -136,13 +138,13 @@ export async function POST(request: NextRequest) {
                     firstName: user.firstName,
                     lastName: user.lastName,
                 },
-                redirectTo: '/employee/dashboard',
+                redirectTo: APP_CONFIG.routes.dashboard.employee,
             },
             { status: 200 }
         );
     } catch (error: any) {
         console.error('Login error:', error);
-        return NextResponse.json(
+        return NextResponse.json<AuthResponse>(
             { success: false, message: 'Login failed. Please try again.' },
             { status: 500 }
         );

@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { connectDB } from '@/app/lib/connectDB';
-import User from '@/app/models/register';
+import { connectDB } from '@/lib/database';
+import { User } from '@/models';
+import { ApiResponse, RegisterFormData } from '@/types';
+
+/**
+ * POST /api/auth/register
+ * Register a new employee user
+ */
 
 export async function POST(request: NextRequest) {
     try {

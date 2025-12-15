@@ -1,10 +1,5 @@
 import mongoose from 'mongoose';
-
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/TASK_MANAGEMENT';
-
-if (!MONGODB_URI) {
-    throw new Error('Please define the MONGODB_URI environment variable');
-}
+import { env } from '@/config';
 
 /**
  * Global is used here to maintain a cached connection across hot reloads
@@ -26,6 +21,10 @@ if (!global.mongoose) {
     global.mongoose = cached;
 }
 
+/**
+ * Connect to MongoDB database
+ * Uses connection pooling and caching for optimal performance
+ */
 export async function connectDB() {
     if (cached.conn) {
         console.log('✅ Using cached MongoDB connection');
@@ -38,7 +37,7 @@ export async function connectDB() {
         };
 
         console.log('🔄 Connecting to MongoDB...');
-        cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
+        cached.promise = mongoose.connect(env.MONGODB_URI, opts).then((mongoose) => {
             console.log('✅ MongoDB connected successfully');
             return mongoose;
         });
@@ -53,4 +52,26 @@ export async function connectDB() {
     }
 
     return cached.conn;
+}
+
+/**
+ * Disconnect from MongoDB
+ * Useful for cleanup in serverless environments
+ */
+export async function disconnectDB() {
+    if (!cached.conn) {
+        return;
+    }
+
+    await mongoose.disconnect();
+    cached.conn = null;
+    cached.promise = null;
+    console.log('✅ MongoDB disconnected');
+}
+
+/**
+ * Check if database is connected
+ */
+export function isConnected(): boolean {
+    return mongoose.connection.readyState === 1;
 }
