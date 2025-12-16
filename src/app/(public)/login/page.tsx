@@ -68,12 +68,7 @@ export default function LoginForm() {
         </div>
       )}
 
-      {/* Info Message */}
-      <div className="mb-4 p-3 bg-blue-50 border border-blue-200 text-blue-700 rounded text-sm">
-        <p className="font-medium mb-1">Login Credentials:</p>
-        <p><strong>Admin:</strong> admin@gmail.com / admin@2025</p>
-        <p><strong>Employee:</strong> Use registered email and password</p>
-      </div>
+      
 
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>

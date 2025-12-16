@@ -1,0 +1,70 @@
+import mongoose, { Schema, Document, Model } from 'mongoose';
+
+export interface ITask extends Document {
+    title: string;
+    description: string;
+    category: 'Development' | 'Bug Fix' | 'Testing' | 'Meeting' | 'Research' | 'Other';
+    priority: 'Low' | 'Medium' | 'High';
+    startDate: Date;
+    endDate?: Date;
+    status: 'Pending' | 'In Progress' | 'Completed' | 'Blocked';
+    incompleteReason?: string;
+    createdBy: mongoose.Types.ObjectId;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+const TaskSchema = new Schema<ITask>(
+    {
+        title: {
+            type: String,
+            required: [true, 'Task title is required'],
+            trim: true,
+            maxlength: [100, 'Title cannot exceed 100 characters'],
+        },
+        description: {
+            type: String,
+            required: [true, 'Description is required'],
+            trim: true,
+        },
+        category: {
+            type: String,
+            enum: ['Development', 'Bug Fix', 'Testing', 'Meeting', 'Research', 'Other'],
+            required: [true, 'Category is required'],
+        },
+        priority: {
+            type: String,
+            enum: ['Low', 'Medium', 'High'],
+            default: 'Medium',
+        },
+        startDate: {
+            type: Date,
+            required: [true, 'Start date is required'],
+        },
+        endDate: {
+            type: Date,
+        },
+        status: {
+            type: String,
+            enum: ['Pending', 'In Progress', 'Completed', 'Blocked'],
+            default: 'Pending',
+        },
+        incompleteReason: {
+            type: String,
+            trim: true,
+        },
+        createdBy: {
+            type: Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+        },
+    },
+    {
+        timestamps: true,
+    }
+);
+
+// Prevent model recompilation in development
+const Task: Model<ITask> = mongoose.models.Task || mongoose.model<ITask>('Task', TaskSchema);
+
+export default Task;

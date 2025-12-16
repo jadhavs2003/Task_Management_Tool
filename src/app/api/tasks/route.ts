@@ -1,57 +1,62 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { ApiResponse } from '@/types';
+import { getCurrentUser } from '@/lib/auth/session';
+import { connectDB } from '@/lib/database';
+import Task from '@/models/Task';
 
-/**
- * GET /api/tasks
- * Get all tasks for the authenticated user
- * TODO: Implement task listing functionality
- */
-export async function GET(request: NextRequest) {
+export async function POST(req: NextRequest) {
     try {
-        const user = await requireAuth();
+        await connectDB();
 
-        // TODO: Implement task listing based on user role
-        // Admin sees all tasks, employees see their assigned tasks
-        return NextResponse.json<ApiResponse>(
-            {
-                success: true,
-                message: 'Task listing endpoint - To be implemented',
-                data: [],
-            },
-            { status: 200 }
-        );
-    } catch (error: any) {
-        console.error('Tasks API error:', error);
-        return NextResponse.json<ApiResponse>(
-            { success: false, message: 'Failed to fetch tasks' },
-            { status: 500 }
-        );
-    }
-}
+        // Verify authentication
+        const user = await getCurrentUser();
+        if (!user) {
+            return NextResponse.json(
+                { success: false, message: 'Unauthorized' },
+                { status: 401 }
+            );
+        }
 
-/**
- * POST /api/tasks
- * Create a new task
- * TODO: Implement task creation functionality
- */
-export async function POST(request: NextRequest) {
-    try {
-        const user = await requireAuth();
+        const body = await req.json();
+        const {
+            title,
+            description,
+            category,
+            priority,
+            startDate,
+            endDate,
+            status,
+            incompleteReason,
+        } = body;
 
-        // TODO: Implement task creation
-        // Admin can create tasks and assign to employees
-        return NextResponse.json<ApiResponse>(
-            {
-                success: true,
-                message: 'Task creation endpoint - To be implemented',
-            },
+        // Basic validation
+        if (!title || !description || !category || !startDate) {
+            return NextResponse.json(
+                { success: false, message: 'Missing required fields' },
+                { status: 400 }
+            );
+        }
+
+        // Create task
+        const newTask = await Task.create({
+            title,
+            description,
+            category,
+            priority,
+            startDate: new Date(startDate),
+            endDate: endDate ? new Date(endDate) : undefined,
+            status: status || 'Pending',
+            incompleteReason,
+            createdBy: user.userId,
+        });
+
+        return NextResponse.json(
+            { success: true, message: 'Task created successfully', task: newTask },
             { status: 201 }
         );
     } catch (error: any) {
-        console.error('Tasks API error:', error);
-        return NextResponse.json<ApiResponse>(
-            { success: false, message: 'Failed to create task' },
+        console.error('Create Task Error:', error);
+        return NextResponse.json(
+            { success: false, message: error.message || 'Internal Server Error' },
             { status: 500 }
         );
     }
