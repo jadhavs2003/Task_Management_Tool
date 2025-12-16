@@ -25,6 +25,117 @@ interface Employee {
     updatedAt: string;
 }
 
+interface Task {
+    _id: string;
+    title: string;
+    description: string;
+    category: string;
+    priority: string;
+    startDate: string;
+    endDate?: string;
+    status: string;
+    incompleteReason?: string;
+    createdBy?: {
+        firstName: string;
+        lastName: string;
+        email: string;
+    };
+}
+
+interface GroupedTasks {
+    today: Task[];
+    yesterday: Task[];
+    others: Record<string, Task[]>;
+}
+
+// Helper functions for task card styling
+const getPriorityColor = (priority: string) => {
+    switch (priority) {
+        case 'High': return 'bg-red-100 text-red-800 border-red-200';
+        case 'Medium': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'Low': return 'bg-blue-100 text-blue-800 border-blue-200';
+        default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+};
+
+const getStatusColor = (status: string) => {
+    switch (status) {
+        case 'Completed': return 'bg-green-100 text-green-800';
+        case 'In Progress': return 'bg-blue-100 text-blue-800';
+        case 'Blocked': return 'bg-red-100 text-red-800';
+        case 'Pending': return 'bg-gray-100 text-gray-800';
+        default: return 'bg-gray-100 text-gray-800';
+    }
+};
+
+// TaskCardAdmin component - Read-only view for admin
+function TaskCardAdmin({ task }: { task: Task }) {
+    const [isExpanded, setIsExpanded] = useState(false);
+
+    return (
+        <div
+            className={`bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden ${isExpanded ? 'ring-2 ring-green-500' : ''}`}
+            onClick={() => setIsExpanded(!isExpanded)}
+        >
+            <div className="p-4">
+                <div className="flex justify-between items-start mb-2">
+                    <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className={`text-xs px-2 py-0.5 rounded-full border ${getPriorityColor(task.priority)} font-medium`}>
+                                {task.priority}
+                            </span>
+                            <span className="text-xs text-gray-500 border border-gray-200 px-2 py-0.5 rounded-full">
+                                {task.category}
+                            </span>
+                        </div>
+                        <h3 className="font-semibold text-gray-900 text-lg leading-tight">{task.title}</h3>
+                        {task.createdBy && (
+                            <p className="text-xs text-gray-500 mt-1">
+                                By: {task.createdBy.firstName} {task.createdBy.lastName}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex flex-col items-end gap-2">
+                        <span className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusColor(task.status)}`}>
+                            {task.status}
+                        </span>
+                        {task.endDate && (
+                            <span className="text-xs text-gray-500">
+                                Due: {new Date(task.endDate).toLocaleDateString()}
+                            </span>
+                        )}
+                    </div>
+                </div>
+
+                {/* Condensed View Details - Start Date */}
+                <div className="text-sm text-gray-500 mb-2">
+                    Starts: {new Date(task.startDate).toLocaleDateString()}
+                </div>
+
+                {/* Expanded Details */}
+                {isExpanded && (
+                    <div className="mt-4 pt-4 border-t border-gray-100 animate-fadeIn" onClick={(e) => e.stopPropagation()}>
+                        <p className="text-gray-700 mb-4 whitespace-pre-wrap">{task.description}</p>
+
+                        {(task.status === 'Blocked' || task.status === 'Pending') && task.incompleteReason && (
+                            <div className="bg-red-50 p-3 rounded-lg mb-4 text-sm text-red-800 border border-red-100">
+                                <strong>Reason:</strong> {task.incompleteReason}
+                            </div>
+                        )}
+
+                        {task.createdBy && (
+                            <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-700 border border-gray-100">
+                                <strong>Created by:</strong> {task.createdBy.firstName} {task.createdBy.lastName} ({task.createdBy.email})
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
 export default function AdminDashboard() {
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
@@ -34,6 +145,9 @@ export default function AdminDashboard() {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [employeesLoading, setEmployeesLoading] = useState(false);
     const [employeesError, setEmployeesError] = useState<string | null>(null);
+    const [tasks, setTasks] = useState<GroupedTasks | null>(null);
+    const [tasksLoading, setTasksLoading] = useState(false);
+    const [tasksError, setTasksError] = useState<string | null>(null);
 
     useEffect(() => {
         const verifyAuth = async () => {
@@ -86,6 +200,36 @@ export default function AdminDashboard() {
         };
 
         fetchEmployees();
+    }, [activeMenuItem]);
+
+    // Fetch tasks when the Tasks menu item is active
+    useEffect(() => {
+        const fetchTasks = async () => {
+            if (activeMenuItem !== 'tasks') {
+                return;
+            }
+
+            setTasksLoading(true);
+            setTasksError(null);
+
+            try {
+                const response = await fetch('/api/admin/tasks');
+                const data = await response.json();
+
+                if (data.success) {
+                    setTasks(data.data || { today: [], yesterday: [], others: {} });
+                } else {
+                    setTasksError(data.message || 'Failed to fetch tasks');
+                }
+            } catch (error) {
+                console.error('Error fetching tasks:', error);
+                setTasksError('Failed to fetch tasks. Please try again.');
+            } finally {
+                setTasksLoading(false);
+            }
+        };
+
+        fetchTasks();
     }, [activeMenuItem]);
 
     const toggleSidebar = () => {
@@ -399,8 +543,8 @@ export default function AdminDashboard() {
                                                             </td>
                                                             <td className="px-6 py-4 whitespace-nowrap">
                                                                 <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${employee.isActive
-                                                                        ? 'bg-green-100 text-green-800'
-                                                                        : 'bg-red-100 text-red-800'
+                                                                    ? 'bg-green-100 text-green-800'
+                                                                    : 'bg-red-100 text-red-800'
                                                                     }`}>
                                                                     {employee.isActive ? 'Active' : 'Inactive'}
                                                                 </span>
@@ -419,6 +563,104 @@ export default function AdminDashboard() {
                                         </div>
                                     )}
                                 </div>
+                            )}
+                        </div>
+                    ) : activeMenuItem === 'tasks' ? (
+                        /* Tasks List Section - Reusing Employee Dashboard Pattern */
+                        <div>
+                            <div className="mb-8">
+                                <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
+                                    All Tasks
+                                </h1>
+                                <p className="text-gray-600 mt-2">
+                                    View and manage all tasks in the system
+                                </p>
+                            </div>
+
+                            {/* Loading State */}
+                            {tasksLoading && (
+                                <div className="flex items-center justify-center py-12">
+                                    <div className="text-center">
+                                        <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-green-600 mx-auto"></div>
+                                        <p className="mt-4 text-gray-600 font-medium">Loading tasks...</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Error State */}
+                            {tasksError && !tasksLoading && (
+                                <div className="bg-red-50 border-l-4 border-red-500 p-6 rounded-lg">
+                                    <div className="flex items-center">
+                                        <svg className="w-6 h-6 text-red-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        <p className="text-red-700 font-medium">{tasksError}</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Tasks List - Using Employee Dashboard Pattern */}
+                            {!tasksLoading && !tasksError && tasks && (
+                                <>
+                                    {/* Check if there are any tasks */}
+                                    {tasks.today.length === 0 && tasks.yesterday.length === 0 && Object.keys(tasks.others).length === 0 ? (
+                                        <div className="text-center py-16 bg-white rounded-xl shadow-sm border border-gray-100">
+                                            <div className="bg-green-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                                </svg>
+                                            </div>
+                                            <h3 className="text-lg font-medium text-gray-900">No tasks found</h3>
+                                            <p className="text-gray-500 mt-1">No tasks have been created in the system yet.</p>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {/* Today's Tasks */}
+                                            {tasks.today.length > 0 && (
+                                                <div className="mb-8">
+                                                    <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
+                                                        Today
+                                                    </h3>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                        {tasks.today.map((task) => (
+                                                            <TaskCardAdmin key={task._id} task={task} />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Yesterday's Tasks */}
+                                            {tasks.yesterday.length > 0 && (
+                                                <div className="mb-8">
+                                                    <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
+                                                        Yesterday
+                                                    </h3>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                        {tasks.yesterday.map((task) => (
+                                                            <TaskCardAdmin key={task._id} task={task} />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Other Dates */}
+                                            {Object.entries(tasks.others)
+                                                .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime())
+                                                .map(([date, taskList]) => (
+                                                    <div className="mb-8" key={date}>
+                                                        <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
+                                                            {date}
+                                                        </h3>
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                            {taskList.map((task) => (
+                                                                <TaskCardAdmin key={task._id} task={task} />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                        </>
+                                    )}
+                                </>
                             )}
                         </div>
                     ) : (
