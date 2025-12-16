@@ -29,6 +29,16 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
 
     const menuItems = [
         {
+            id: 'profile',
+            label: 'Profile',
+            path: '/employee/profile',
+            icon: (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+            ),
+        },
+        {
             id: 'dashboard',
             label: 'Dashboard',
             path: '/employee/dashboard',
@@ -86,8 +96,8 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
                             key={item.id}
                             onClick={() => handleMenuClick(item.path)}
                             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 ${isActive(item.path)
-                                    ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
-                                    : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
+                                ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
+                                : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
                                 }`}
                         >
                             <div className="flex items-center space-x-3">
