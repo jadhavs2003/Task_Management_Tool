@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import TaskCard, { TaskType } from '@/components/features/tasks/TaskCard';
@@ -15,6 +15,11 @@ export default function EmployeeTasksPage() {
     const [tasks, setTasks] = useState<GroupedTasks | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+    // Search and filter state
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<string>('All');
+    const [priorityFilter, setPriorityFilter] = useState<string>('All');
 
     useEffect(() => {
         const fetchTasks = async () => {
@@ -38,6 +43,45 @@ export default function EmployeeTasksPage() {
         // Refresh list after update
         setRefreshTrigger(prev => prev + 1);
     };
+
+    // Filter tasks based on search query, status, and priority
+    const filterTasks = (taskList: TaskType[]): TaskType[] => {
+        return taskList.filter(task => {
+            // Search filter (case-insensitive)
+            const matchesSearch = searchQuery.trim() === '' ||
+                task.title.toLowerCase().includes(searchQuery.toLowerCase());
+
+            // Status filter
+            const matchesStatus = statusFilter === 'All' || task.status === statusFilter;
+
+            // Priority filter
+            const matchesPriority = priorityFilter === 'All' || task.priority === priorityFilter;
+
+            return matchesSearch && matchesStatus && matchesPriority;
+        });
+    };
+
+    // Apply filters to all task groups
+    const filteredTasks = useMemo(() => {
+        if (!tasks) return null;
+
+        const filteredToday = filterTasks(tasks.today);
+        const filteredYesterday = filterTasks(tasks.yesterday);
+
+        const filteredOthers: Record<string, TaskType[]> = {};
+        Object.entries(tasks.others).forEach(([date, taskList]) => {
+            const filtered = filterTasks(taskList);
+            if (filtered.length > 0) {
+                filteredOthers[date] = filtered;
+            }
+        });
+
+        return {
+            today: filteredToday,
+            yesterday: filteredYesterday,
+            others: filteredOthers
+        };
+    }, [tasks, searchQuery, statusFilter, priorityFilter]);
 
     if (loading) {
         return (
@@ -70,6 +114,14 @@ export default function EmployeeTasksPage() {
         Object.keys(tasks.others).length > 0
     );
 
+    const hasFilteredTasks = filteredTasks && (
+        filteredTasks.today.length > 0 ||
+        filteredTasks.yesterday.length > 0 ||
+        Object.keys(filteredTasks.others).length > 0
+    );
+
+    const isFilterActive = searchQuery.trim() !== '' || statusFilter !== 'All' || priorityFilter !== 'All';
+
     return (
         <div className="max-w-7xl mx-auto">
             <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -92,6 +144,119 @@ export default function EmployeeTasksPage() {
                 </Link>
             </div>
 
+            {/* Search and Filter Section */}
+            {hasTasks && (
+                <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl shadow-sm border border-green-100 p-6 mb-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        {/* Search Bar */}
+                        <div className="lg:col-span-1">
+                            <label htmlFor="search" className="block text-sm font-medium text-gray-900 mb-2">
+                                Search Tasks
+                            </label>
+                            <div className="relative">
+                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </div>
+                                <input
+                                    type="text"
+                                    id="search"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search by title..."
+                                    className="block w-full pl-10 pr-10 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        onClick={() => setSearchQuery('')}
+                                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                                    >
+                                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Status Filter */}
+                        <div className="lg:col-span-1">
+                            <label htmlFor="statusFilter" className="block text-sm font-medium text-gray-900 mb-2">
+                                Filter by Status
+                            </label>
+                            <div className="relative">
+                                <select
+                                    id="statusFilter"
+                                    value={statusFilter}
+                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                    className="block w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white appearance-none cursor-pointer"
+                                >
+                                    <option value="All">All Status</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Blocked">Blocked</option>
+                                </select>
+                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                    <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Priority Filter */}
+                        <div className="lg:col-span-1">
+                            <label htmlFor="priorityFilter" className="block text-sm font-medium text-gray-900 mb-2">
+                                Filter by Priority
+                            </label>
+                            <div className="relative">
+                                <select
+                                    id="priorityFilter"
+                                    value={priorityFilter}
+                                    onChange={(e) => setPriorityFilter(e.target.value)}
+                                    className="block w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white appearance-none cursor-pointer"
+                                >
+                                    <option value="All">All Priorities</option>
+                                    <option value="Low">Low</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="High">High</option>
+                                </select>
+                                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                    <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Clear Filters Button */}
+                    {isFilterActive && (
+                        <div className="mt-4 flex items-center justify-between">
+                            <p className="text-sm text-gray-600">
+                                Showing filtered results
+                            </p>
+                            <button
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setStatusFilter('All');
+                                    setPriorityFilter('All');
+                                }}
+                                className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                            >
+                                <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                Clear Filters
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Tasks Display */}
             {!hasTasks ? (
                 <div className="text-center py-16 bg-white rounded-xl shadow-sm border border-gray-100">
                     <div className="bg-green-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -108,12 +273,34 @@ export default function EmployeeTasksPage() {
                         Create a Task
                     </Link>
                 </div>
+            ) : !hasFilteredTasks ? (
+                <div className="text-center py-16 bg-white rounded-xl shadow-sm border border-gray-100">
+                    <div className="bg-yellow-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <h3 className="text-lg font-medium text-gray-900">No tasks match your filters</h3>
+                    <p className="text-gray-500 mt-1 mb-6">
+                        Try adjusting your search or filter criteria to find what you're looking for.
+                    </p>
+                    <button
+                        onClick={() => {
+                            setSearchQuery('');
+                            setStatusFilter('All');
+                            setPriorityFilter('All');
+                        }}
+                        className="text-green-600 font-medium hover:text-green-700 underline"
+                    >
+                        Clear All Filters
+                    </button>
+                </div>
             ) : (
                 <>
-                    {renderSection('Today', tasks!.today)}
-                    {renderSection('Yesterday', tasks!.yesterday)}
+                    {renderSection('Today', filteredTasks!.today)}
+                    {renderSection('Yesterday', filteredTasks!.yesterday)}
                     {/* Others - Grouped by Date */}
-                    {Object.entries(tasks!.others)
+                    {Object.entries(filteredTasks!.others)
                         .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime()) // Sort by newest date
                         .map(([date, list]) => renderSection(date, list, true))
                     }

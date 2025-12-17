@@ -72,6 +72,7 @@ const getStatusColor = (status: string) => {
 // TaskCardAdmin component - Read-only view for admin
 function TaskCardAdmin({ task }: { task: Task }) {
     const [isExpanded, setIsExpanded] = useState(false);
+    const [showFullDescription, setShowFullDescription] = useState(false);
 
     return (
         <div
@@ -113,6 +114,43 @@ function TaskCardAdmin({ task }: { task: Task }) {
                 <div className="text-sm text-gray-500 mb-2">
                     Starts: {new Date(task.startDate).toLocaleDateString()}
                 </div>
+
+                {/* Description Preview with View More/Less Toggle */}
+                {!isExpanded && task.description && (
+                    <div className="mt-2">
+                        <p className="text-sm text-gray-600 whitespace-pre-wrap break-words">
+                            {!showFullDescription && task.description.length > 100
+                                ? `${task.description.substring(0, 100)}...`
+                                : task.description
+                            }
+                        </p>
+                        {task.description.length > 100 && (
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setShowFullDescription(!showFullDescription);
+                                }}
+                                className="mt-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors inline-flex items-center gap-1"
+                            >
+                                {showFullDescription ? (
+                                    <>
+                                        View Less
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 15l7-7 7 7" />
+                                        </svg>
+                                    </>
+                                ) : (
+                                    <>
+                                        View More
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </>
+                                )}
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {/* Expanded Details */}
                 {isExpanded && (
@@ -423,8 +461,8 @@ export default function AdminDashboard() {
                                                             </td>
                                                             <td className="px-6 py-4 whitespace-nowrap">
                                                                 <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${employee.isActive
-                                                                        ? 'bg-green-100 text-green-800'
-                                                                        : 'bg-red-100 text-red-800'
+                                                                    ? 'bg-green-100 text-green-800'
+                                                                    : 'bg-red-100 text-red-800'
                                                                     }`}>
                                                                     {employee.isActive ? 'Active' : 'Inactive'}
                                                                 </span>

@@ -2,10 +2,58 @@
 
 import { useUser } from '@/hooks/useUser';
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
+
+interface TaskStats {
+    total: number;
+    pending: number;
+    inProgress: number;
+    completed: number;
+    blocked: number;
+    completionRate: number;
+}
+
+interface DashboardStats {
+    tasks: TaskStats;
+    recent: {
+        tasks: any[];
+    };
+}
 
 export default function EmployeeDashboard() {
     // We can just use the hook to get user data, layout handles the container/sidebar
     const { user } = useUser();
+    const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // Fetch dashboard statistics
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+
+                const response = await fetch('/api/employee/dashboard/stats');
+                const data = await response.json();
+
+                if (data.success) {
+                    setStats(data.data);
+                } else {
+                    setError(data.message || 'Failed to fetch statistics');
+                }
+            } catch (err: any) {
+                console.error('Error fetching dashboard stats:', err);
+                setError('Failed to load dashboard statistics');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (user) {
+            fetchStats();
+        }
+    }, [user]);
 
     // If still loading (layout handles it but for type safety), or no user
     if (!user) return null;
@@ -23,12 +71,18 @@ export default function EmployeeDashboard() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
                 <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-600 transform hover:scale-105 transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-gray-600 text-sm font-medium">My Tasks</p>
-                            <p className="text-3xl font-bold text-gray-900 mt-2">0</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-2">
+                                {loading ? (
+                                    <span className="animate-pulse">...</span>
+                                ) : (
+                                    stats?.tasks.total || 0
+                                )}
+                            </p>
                         </div>
                         <div className="bg-green-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -42,7 +96,13 @@ export default function EmployeeDashboard() {
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-gray-600 text-sm font-medium">In Progress</p>
-                            <p className="text-3xl font-bold text-gray-900 mt-2">0</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-2">
+                                {loading ? (
+                                    <span className="animate-pulse">...</span>
+                                ) : (
+                                    stats?.tasks.inProgress || 0
+                                )}
+                            </p>
                         </div>
                         <div className="bg-yellow-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -56,7 +116,13 @@ export default function EmployeeDashboard() {
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-gray-600 text-sm font-medium">Completed</p>
-                            <p className="text-3xl font-bold text-gray-900 mt-2">0</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-2">
+                                {loading ? (
+                                    <span className="animate-pulse">...</span>
+                                ) : (
+                                    stats?.tasks.completed || 0
+                                )}
+                            </p>
                         </div>
                         <div className="bg-purple-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -65,7 +131,43 @@ export default function EmployeeDashboard() {
                         </div>
                     </div>
                 </div>
+
+                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-red-600 transform hover:scale-105 transition-all duration-200">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <p className="text-gray-600 text-sm font-medium">Blocked</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-2">
+                                {loading ? (
+                                    <span className="animate-pulse">...</span>
+                                ) : (
+                                    stats?.tasks.blocked || 0
+                                )}
+                            </p>
+                        </div>
+                        <div className="bg-red-100 rounded-full p-3">
+                            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            {/* Error Message */}
+            {error && (
+                <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-lg">
+                    <div className="flex">
+                        <div className="flex-shrink-0">
+                            <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                            </svg>
+                        </div>
+                        <div className="ml-3">
+                            <p className="text-sm text-red-700">{error}</p>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Quick Actions */}
             <div className="bg-white rounded-xl shadow-lg p-8 mb-12">
