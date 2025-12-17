@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminSidebar from '@/components/layout/AdminSidebar';
 import DashboardOverview from '@/components/features/dashboard/DashboardOverview';
+import * as XLSX from 'xlsx';
 
 interface User {
     userId: string;
@@ -289,6 +290,186 @@ export default function AdminDashboard() {
         }
     };
 
+    // Export to Excel function with enhanced formatting
+    const handleExportToExcel = () => {
+        if (!tasks) return;
+
+        // Flatten all tasks into a single array
+        const allTasks: Task[] = [
+            ...tasks.today,
+            ...tasks.yesterday,
+            ...Object.values(tasks.others).flat()
+        ];
+
+        if (allTasks.length === 0) {
+            alert('No tasks available to export');
+            return;
+        }
+
+        // Sort tasks by start date (newest first) to ensure tasks with same date are consecutive
+        const sortedTasks = [...allTasks].sort((a, b) => {
+            return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
+        });
+
+        // Group tasks by date for better organization
+        const tasksByDate: { [key: string]: Task[] } = {};
+        sortedTasks.forEach(task => {
+            const dateKey = new Date(task.startDate).toLocaleDateString('en-GB');
+            if (!tasksByDate[dateKey]) {
+                tasksByDate[dateKey] = [];
+            }
+            tasksByDate[dateKey].push(task);
+        });
+
+        // Build Excel data with enhanced formatting
+        const excelData: any[] = [];
+        // Column order: Task Date first, then S.No
+        const columnHeaders = ['Task Date', 'S.No', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason', 'Created By'];
+
+        // Add header row
+        const headerRow: any = {};
+        columnHeaders.forEach(header => {
+            headerRow[header] = header;
+        });
+        excelData.push(headerRow);
+
+        // Add empty row after header for better readability
+        const emptyRow: any = {};
+        columnHeaders.forEach(header => {
+            emptyRow[header] = '';
+        });
+        excelData.push(emptyRow);
+
+        // Process each date group
+        const dateKeys = Object.keys(tasksByDate).sort((a, b) => {
+            const dateA = a.split('/').reverse().join('-');
+            const dateB = b.split('/').reverse().join('-');
+            return dateB.localeCompare(dateA); // Newest first
+        });
+
+        dateKeys.forEach((dateKey, groupIndex) => {
+            const tasksInGroup = tasksByDate[dateKey];
+
+            tasksInGroup.forEach((task, taskIndex) => {
+                const createdBy = task.createdBy
+                    ? `${task.createdBy.firstName} ${task.createdBy.lastName} (${task.createdBy.email})`
+                    : 'N/A';
+
+                const row: any = {
+                    'Task Date': taskIndex === 0 ? dateKey : '', // Show date only for first task in group
+                    'S.No': taskIndex + 1, // Date-wise serial number (resets for each date)
+                    'Task Title': task.title,
+                    'Task Description': task.description,
+                    'Category': task.category,
+                    'Priority': task.priority,
+                    'Start Date': new Date(task.startDate).toLocaleDateString('en-GB'),
+                    'End Date': task.endDate ? new Date(task.endDate).toLocaleDateString('en-GB') : 'N/A',
+                    'Status': task.status,
+                    'Incomplete Reason': task.incompleteReason || 'N/A',
+                    'Created By': createdBy
+                };
+                excelData.push(row);
+            });
+
+            // Add empty row between date groups (except after the last group)
+            if (groupIndex < dateKeys.length - 1) {
+                excelData.push(emptyRow);
+            }
+        });
+
+        // Create worksheet from the structured data
+        const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'All Tasks');
+
+        // Set column widths for better readability
+        const columnWidths = [
+            { wch: 12 }, // Task Date
+            { wch: 6 },  // S.No
+            { wch: 25 }, // Task Title
+            { wch: 40 }, // Task Description
+            { wch: 15 }, // Category
+            { wch: 10 }, // Priority
+            { wch: 12 }, // Start Date
+            { wch: 12 }, // End Date
+            { wch: 12 }, // Status
+            { wch: 30 }, // Incomplete Reason
+            { wch: 35 }  // Created By
+        ];
+        worksheet['!cols'] = columnWidths;
+
+        // Generate filename with current date
+        const currentDate = new Date().toISOString().split('T')[0];
+        const filename = `Admin_All_Tasks_${currentDate}.xlsx`;
+
+        // Download the file
+        XLSX.writeFile(workbook, filename);
+    };
+
+    // Export Employees to Excel function
+    const handleExportEmployeesToExcel = () => {
+        if (!employees || employees.length === 0) {
+            alert('No employees available to export');
+            return;
+        }
+
+        // Prepare employee data for Excel
+        const excelData: any[] = [];
+        const columnHeaders = ['S.No', 'Full Name', 'Email', 'Mobile Number', 'Status', 'Joined Date', 'User ID'];
+
+        // Add header row
+        const headerRow: any = {};
+        columnHeaders.forEach(header => {
+            headerRow[header] = header;
+        });
+        excelData.push(headerRow);
+
+        // Add empty row after header for better readability
+        const emptyRow: any = {};
+        columnHeaders.forEach(header => {
+            emptyRow[header] = '';
+        });
+        excelData.push(emptyRow);
+
+        // Add employee data rows
+        employees.forEach((employee, index) => {
+            const row: any = {
+                'S.No': index + 1,
+                'Full Name': employee.fullName,
+                'Email': employee.email,
+                'Mobile Number': employee.mobileNumber,
+                'Status': employee.isActive ? 'Active' : 'Inactive',
+                'Joined Date': new Date(employee.createdAt).toLocaleDateString('en-GB'),
+                'User ID': employee.userId
+            };
+            excelData.push(row);
+        });
+
+        // Create worksheet from the structured data
+        const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Employees');
+
+        // Set column widths for better readability
+        const columnWidths = [
+            { wch: 6 },  // S.No
+            { wch: 30 }, // Full Name
+            { wch: 35 }, // Email
+            { wch: 15 }, // Mobile Number
+            { wch: 10 }, // Status
+            { wch: 12 }, // Joined Date
+            { wch: 25 }  // User ID
+        ];
+        worksheet['!cols'] = columnWidths;
+
+        // Generate filename with current date
+        const currentDate = new Date().toISOString().split('T')[0];
+        const filename = `Admin_All_Employees_${currentDate}.xlsx`;
+
+        // Download the file
+        XLSX.writeFile(workbook, filename);
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-cyan-50">
@@ -354,13 +535,25 @@ export default function AdminDashboard() {
                     {activeMenuItem === 'employees' ? (
                         /* Employees List Section */
                         <div>
-                            <div className="mb-8">
-                                <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                                    Employees Management
-                                </h1>
-                                <p className="text-gray-600 mt-2">
-                                    View and manage all registered employees in the system
-                                </p>
+                            <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
+                                        Employees Management
+                                    </h1>
+                                    <p className="text-gray-600 mt-2">
+                                        View and manage all registered employees in the system
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={handleExportEmployeesToExcel}
+                                    disabled={!employees || employees.length === 0}
+                                    className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
+                                >
+                                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    Export to Excel
+                                </button>
                             </div>
 
                             {/* Loading State */}
@@ -486,13 +679,25 @@ export default function AdminDashboard() {
                     ) : activeMenuItem === 'tasks' ? (
                         /* Tasks List Section - Reusing Employee Dashboard Pattern */
                         <div>
-                            <div className="mb-8">
-                                <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                                    All Tasks
-                                </h1>
-                                <p className="text-gray-600 mt-2">
-                                    View and manage all tasks in the system
-                                </p>
+                            <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
+                                        All Tasks
+                                    </h1>
+                                    <p className="text-gray-600 mt-2">
+                                        View and manage all tasks in the system
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={handleExportToExcel}
+                                    disabled={!tasks || (tasks.today.length === 0 && tasks.yesterday.length === 0 && Object.keys(tasks.others).length === 0)}
+                                    className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
+                                >
+                                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    Export to Excel
+                                </button>
                             </div>
 
                             {/* Loading State */}
