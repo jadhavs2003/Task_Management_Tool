@@ -10,6 +10,7 @@ export interface ITask extends Document {
     status: 'Pending' | 'In Progress' | 'Completed' | 'Blocked';
     incompleteReason?: string;
     createdBy: mongoose.Types.ObjectId;
+    assignedTo?: mongoose.Types.ObjectId; // Optional: Task assigned to an employee by admin
     createdAt: Date;
     updatedAt: Date;
 }
@@ -58,6 +59,11 @@ const TaskSchema = new Schema<ITask>(
             ref: 'User',
             required: true,
         },
+        assignedTo: {
+            type: Schema.Types.ObjectId,
+            ref: 'User',
+            required: false,
+        },
     },
     {
         timestamps: true,
@@ -65,6 +71,11 @@ const TaskSchema = new Schema<ITask>(
 );
 
 // Prevent model recompilation in development
-const Task: Model<ITask> = mongoose.models.Task || mongoose.model<ITask>('Task', TaskSchema);
+// Delete the model from cache if it exists to ensure schema updates are applied
+if (mongoose.models.Task) {
+    delete mongoose.models.Task;
+}
+
+const Task: Model<ITask> = mongoose.model<ITask>('Task', TaskSchema);
 
 export default Task;

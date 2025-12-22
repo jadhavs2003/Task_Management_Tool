@@ -66,6 +66,15 @@ export default function AdminSidebar({
             ),
         },
         {
+            id: 'assign-tasks',
+            label: 'Assign Tasks',
+            icon: (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            ),
+        },
+        {
             id: 'projects',
             label: 'Projects',
             icon: (
@@ -108,8 +117,8 @@ export default function AdminSidebar({
                             key={item.id}
                             onClick={() => onMenuClick(item.id)}
                             className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 ${activeMenuItem === item.id
-                                    ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
-                                    : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
+                                ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
+                                : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
                                 }`}
                         >
                             <div className="flex items-center space-x-3">

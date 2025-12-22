@@ -277,6 +277,11 @@ export default function AdminDashboard() {
     };
 
     const handleMenuClick = (menuItem: string) => {
+        // Navigate to assign-tasks page if that menu is clicked
+        if (menuItem === 'assign-tasks') {
+            router.push('/admin/assign-tasks');
+            return;
+        }
         setActiveMenuItem(menuItem);
         setIsSidebarOpen(false); // Close sidebar on mobile after clicking
     };
