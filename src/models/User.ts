@@ -12,6 +12,8 @@ export interface IUser extends Document {
     mobileNumber: string;
     role: UserRole;
     isActive: boolean;
+    department?: string; // Team/Department: "Software", "Data Science", etc.
+    managerId?: mongoose.Types.ObjectId | null; // Reference to manager
     createdAt: Date;
     updatedAt: Date;
     comparePassword(candidatePassword: string): Promise<boolean>;
@@ -64,12 +66,22 @@ const UserSchema = new Schema<IUser>(
         },
         role: {
             type: String,
-            enum: ['admin', 'employee', 'user'],
+            enum: ['admin', 'employee', 'manager'],
             default: 'employee',
         },
         isActive: {
             type: Boolean,
             default: true,
+        },
+        department: {
+            type: String,
+            trim: true,
+            default: null,
+        },
+        managerId: {
+            type: Schema.Types.ObjectId,
+            ref: 'User',
+            default: null,
         },
     },
     {

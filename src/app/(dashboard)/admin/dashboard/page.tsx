@@ -58,6 +58,22 @@ interface Project {
     updatedAt: string;
 }
 
+interface HierarchyUser {
+    userId: string;
+    firstName: string;
+    middleName?: string;
+    lastName: string;
+    fullName: string;
+    email: string;
+    role: string;
+    department: string | null;
+    managerId: string | null;
+    managerName: string | null;
+    isActive: boolean;
+    createdAt: string;
+}
+
+
 // Helper functions for task card styling
 const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -209,6 +225,21 @@ export default function AdminDashboard() {
     const [projectFormSuccess, setProjectFormSuccess] = useState<string | null>(null);
     const [isSubmittingProject, setIsSubmittingProject] = useState(false);
 
+    // Hierarchy state
+    const [hierarchyUsers, setHierarchyUsers] = useState<HierarchyUser[]>([]);
+    const [hierarchyLoading, setHierarchyLoading] = useState(false);
+    const [hierarchyError, setHierarchyError] = useState<string | null>(null);
+    const [selectedUser, setSelectedUser] = useState<HierarchyUser | null>(null);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [editFormData, setEditFormData] = useState({
+        department: '',
+        managerId: '',
+        role: ''
+    });
+    const [editFormError, setEditFormError] = useState<string | null>(null);
+    const [editFormSuccess, setEditFormSuccess] = useState<string | null>(null);
+    const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+
     useEffect(() => {
         const verifyAuth = async () => {
             try {
@@ -322,6 +353,37 @@ export default function AdminDashboard() {
         fetchProjects();
     }, [activeMenuItem]);
 
+    // Fetch hierarchy users when the Hierarchy menu item is active
+    useEffect(() => {
+        const fetchHierarchyUsers = async () => {
+            if (activeMenuItem !== 'hierarchy') {
+                return;
+            }
+
+            setHierarchyLoading(true);
+            setHierarchyError(null);
+
+            try {
+                const response = await fetch('/api/admin/hierarchy/available-users');
+                const data = await response.json();
+
+                if (data.success) {
+                    setHierarchyUsers(data.data.users || []);
+                } else {
+                    setHierarchyError(data.message || 'Failed to fetch users');
+                }
+            } catch (error) {
+                console.error('Error fetching hierarchy users:', error);
+                setHierarchyError('Failed to fetch users. Please try again.');
+            } finally {
+                setHierarchyLoading(false);
+            }
+        };
+
+        fetchHierarchyUsers();
+    }, [activeMenuItem]);
+
+
     const toggleSidebar = () => {
         setIsSidebarOpen(!isSidebarOpen);
     };
@@ -389,6 +451,75 @@ export default function AdminDashboard() {
             setProjectFormError('Failed to create project. Please try again.');
         } finally {
             setIsSubmittingProject(false);
+        }
+    };
+
+    // Hierarchy handlers
+    const handleEditUser = (user: HierarchyUser) => {
+        setSelectedUser(user);
+        setEditFormData({
+            department: user.department || '',
+            managerId: user.managerId || '',
+            role: user.role
+        });
+        setEditFormError(null);
+        setEditFormSuccess(null);
+        setIsEditModalOpen(true);
+    };
+
+    const handleCloseEditModal = () => {
+        setIsEditModalOpen(false);
+        setSelectedUser(null);
+        setEditFormData({ department: '', managerId: '', role: '' });
+        setEditFormError(null);
+        setEditFormSuccess(null);
+    };
+
+    const handleEditFormSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!selectedUser) return;
+
+        setEditFormError(null);
+        setEditFormSuccess(null);
+        setIsSubmittingEdit(true);
+
+        try {
+            const response = await fetch('/api/admin/hierarchy/update', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    userId: selectedUser.userId,
+                    department: editFormData.department || null,
+                    managerId: editFormData.managerId || null,
+                    role: editFormData.role
+                }),
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                setEditFormSuccess('Hierarchy updated successfully!');
+                // Refresh hierarchy users list
+                const refreshResponse = await fetch('/api/admin/hierarchy/available-users');
+                const refreshData = await refreshResponse.json();
+                if (refreshData.success) {
+                    setHierarchyUsers(refreshData.data.users || []);
+                }
+                // Close modal after a short delay
+                setTimeout(() => {
+                    handleCloseEditModal();
+                }, 1500);
+            } else {
+                setEditFormError(data.message || 'Failed to update hierarchy');
+            }
+        } catch (error) {
+            console.error('Error updating hierarchy:', error);
+            setEditFormError('Failed to update hierarchy. Please try again.');
+        } finally {
+            setIsSubmittingEdit(false);
         }
     };
 
@@ -1114,6 +1245,285 @@ export default function AdminDashboard() {
                                     </>
                                 )}
                             </div>
+                        </div>
+                    ) : activeMenuItem === 'hierarchy' ? (
+                        /* Hierarchy Management Section */
+                        <div>
+                            <div className="mb-8">
+                                <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
+                                    Hierarchy Management
+                                </h1>
+                                <p className="text-gray-600 mt-2">
+                                    Manage team/department assignments and reporting structure
+                                </p>
+                            </div>
+
+                            {/* Loading State */}
+                            {hierarchyLoading && (
+                                <div className="flex items-center justify-center py-12">
+                                    <div className="text-center">
+                                        <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-green-600 mx-auto"></div>
+                                        <p className="mt-4 text-gray-600 font-medium">Loading users...</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Error State */}
+                            {hierarchyError && !hierarchyLoading && (
+                                <div className="bg-red-50 border-l-4 border-red-500 p-6 rounded-lg">
+                                    <div className="flex items-center">
+                                        <svg className="w-6 h-6 text-red-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        <p className="text-red-700 font-medium">{hierarchyError}</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Users List */}
+                            {!hierarchyLoading && !hierarchyError && (
+                                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                                    {/* Header */}
+                                    <div className="bg-gradient-to-r from-green-500 to-teal-500 px-6 py-4">
+                                        <div className="flex items-center justify-between">
+                                            <h2 className="text-xl font-bold text-white">
+                                                All Users ({hierarchyUsers.length})
+                                            </h2>
+                                            <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                                                <p className="text-white text-sm font-medium">
+                                                    Total: {hierarchyUsers.length}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Empty State */}
+                                    {hierarchyUsers.length === 0 ? (
+                                        <div className="text-center py-12">
+                                            <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                            </svg>
+                                            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Users Found</h3>
+                                            <p className="text-gray-600">No users available for hierarchy management.</p>
+                                        </div>
+                                    ) : (
+                                        /* Users Table */
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full">
+                                                <thead className="bg-gray-50 border-b border-gray-200">
+                                                    <tr>
+                                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                            User
+                                                        </th>
+                                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                            Role
+                                                        </th>
+                                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                            Department
+                                                        </th>
+                                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                            Manager
+                                                        </th>
+                                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                            Actions
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="bg-white divide-y divide-gray-200">
+                                                    {hierarchyUsers.map((user) => (
+                                                        <tr key={user.userId} className="hover:bg-gray-50 transition-colors">
+                                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                                <div className="flex items-center">
+                                                                    <div className="flex-shrink-0 h-10 w-10 bg-gradient-to-br from-green-400 to-teal-400 rounded-full flex items-center justify-center text-white font-bold">
+                                                                        {user.firstName.charAt(0)}
+                                                                        {user.lastName.charAt(0)}
+                                                                    </div>
+                                                                    <div className="ml-4">
+                                                                        <div className="text-sm font-semibold text-gray-900">
+                                                                            {user.fullName}
+                                                                        </div>
+                                                                        <div className="text-xs text-gray-500">
+                                                                            {user.email}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                                <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${user.role === 'manager'
+                                                                        ? 'bg-purple-100 text-purple-800'
+                                                                        : 'bg-blue-100 text-blue-800'
+                                                                    }`}>
+                                                                    {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                                <div className="text-sm text-gray-900">
+                                                                    {user.department || (
+                                                                        <span className="text-gray-400 italic">Not assigned</span>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                                <div className="text-sm text-gray-900">
+                                                                    {user.managerName || (
+                                                                        <span className="text-gray-400 italic">No manager</span>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                                                <button
+                                                                    onClick={() => handleEditUser(user)}
+                                                                    className="inline-flex items-center px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                                                                >
+                                                                    <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                                    </svg>
+                                                                    Edit
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Edit Modal */}
+                            {isEditModalOpen && selectedUser && (
+                                <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                                    <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                                        {/* Modal Header */}
+                                        <div className="bg-gradient-to-r from-green-500 to-teal-500 px-6 py-4 flex items-center justify-between">
+                                            <h3 className="text-xl font-bold text-white">
+                                                Edit Hierarchy - {selectedUser.fullName}
+                                            </h3>
+                                            <button
+                                                onClick={handleCloseEditModal}
+                                                className="text-white hover:text-gray-200 transition-colors"
+                                            >
+                                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        </div>
+
+                                        {/* Modal Body */}
+                                        <form onSubmit={handleEditFormSubmit} className="p-6 space-y-6">
+                                            {/* Success Message */}
+                                            {editFormSuccess && (
+                                                <div className="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg">
+                                                    <div className="flex items-center">
+                                                        <svg className="w-5 h-5 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                                                        </svg>
+                                                        <p className="text-green-700 font-medium">{editFormSuccess}</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Error Message */}
+                                            {editFormError && (
+                                                <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
+                                                    <div className="flex items-center">
+                                                        <svg className="w-5 h-5 text-red-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                        </svg>
+                                                        <p className="text-red-700 font-medium">{editFormError}</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Role Selection */}
+                                            <div>
+                                                <label htmlFor="editRole" className="block text-sm font-semibold text-gray-700 mb-2">
+                                                    Role
+                                                </label>
+                                                <select
+                                                    id="editRole"
+                                                    value={editFormData.role}
+                                                    onChange={(e) => setEditFormData({ ...editFormData, role: e.target.value })}
+                                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
+                                                    disabled={isSubmittingEdit}
+                                                >
+                                                    <option value="employee">Employee</option>
+                                                    <option value="manager">Manager</option>
+                                                </select>
+                                                <p className="mt-1 text-xs text-gray-500">
+                                                    Managers cannot have a manager assigned to them
+                                                </p>
+                                            </div>
+
+                                            {/* Department Input */}
+                                            <div>
+                                                <label htmlFor="editDepartment" className="block text-sm font-semibold text-gray-700 mb-2">
+                                                    Department / Team
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    id="editDepartment"
+                                                    value={editFormData.department}
+                                                    onChange={(e) => setEditFormData({ ...editFormData, department: e.target.value })}
+                                                    placeholder="e.g., Software, Data Science, Marketing"
+                                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
+                                                    disabled={isSubmittingEdit}
+                                                />
+                                                <p className="mt-1 text-xs text-gray-500">
+                                                    Leave empty to remove department assignment
+                                                </p>
+                                            </div>
+
+                                            {/* Manager Selection (only for employees) */}
+                                            {editFormData.role === 'employee' && (
+                                                <div>
+                                                    <label htmlFor="editManager" className="block text-sm font-semibold text-gray-700 mb-2">
+                                                        Assign Manager
+                                                    </label>
+                                                    <select
+                                                        id="editManager"
+                                                        value={editFormData.managerId}
+                                                        onChange={(e) => setEditFormData({ ...editFormData, managerId: e.target.value })}
+                                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
+                                                        disabled={isSubmittingEdit}
+                                                    >
+                                                        <option value="">No Manager</option>
+                                                        {hierarchyUsers
+                                                            .filter(u => u.role === 'manager' && u.userId !== selectedUser.userId)
+                                                            .map(manager => (
+                                                                <option key={manager.userId} value={manager.userId}>
+                                                                    {manager.fullName} {manager.department ? `(${manager.department})` : ''}
+                                                                </option>
+                                                            ))}
+                                                    </select>
+                                                    <p className="mt-1 text-xs text-gray-500">
+                                                        Manager must be in the same department
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            {/* Action Buttons */}
+                                            <div className="flex items-center justify-end space-x-4 pt-4 border-t">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCloseEditModal}
+                                                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                                                    disabled={isSubmittingEdit}
+                                                >
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    className="px-6 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-lg hover:from-green-700 hover:to-teal-700 transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    disabled={isSubmittingEdit}
+                                                >
+                                                    {isSubmittingEdit ? 'Saving...' : 'Save Changes'}
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         /* Default Dashboard Overview */

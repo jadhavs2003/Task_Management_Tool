@@ -12,11 +12,13 @@ export interface User {
     mobileNumber: string;
     role: UserRole;
     isActive: boolean;
+    department?: string;
+    managerId?: string | null;
     createdAt: Date;
     updatedAt: Date;
 }
 
-export type UserRole = 'admin' | 'employee' | 'user';
+export type UserRole = 'admin' | 'employee' | 'manager';
 
 // JWT Payload type
 export interface JWTPayload {
