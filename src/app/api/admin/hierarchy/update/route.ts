@@ -70,12 +70,26 @@ export async function PUT(request: NextRequest) {
                 );
             }
 
+
             // Ensure department match
-            if (department && manager.department !== department) {
+            // Normalize strings for comparison (trim whitespace, case-insensitive)
+            const normalizedDepartment = department ? department.trim() : '';
+            const normalizedManagerDept = manager.department ? manager.department.trim() : '';
+
+            // Debug logging
+            console.log('=== Department Validation Debug ===');
+            console.log('Request department:', JSON.stringify(department));
+            console.log('Manager department:', JSON.stringify(manager.department));
+            console.log('Normalized request:', JSON.stringify(normalizedDepartment));
+            console.log('Normalized manager:', JSON.stringify(normalizedManagerDept));
+            console.log('Are equal (case-insensitive)?:', normalizedDepartment.toLowerCase() === normalizedManagerDept.toLowerCase());
+            console.log('===================================');
+
+            if (department && normalizedManagerDept && normalizedDepartment.toLowerCase() !== normalizedManagerDept.toLowerCase()) {
                 return NextResponse.json<ApiResponse>(
                     {
                         success: false,
-                        message: `Cannot assign employee to manager from different department. Manager is in ${manager.department}, but employee department is ${department}`
+                        message: `Cannot assign employee to manager from different department. Manager is in "${manager.department}", but employee department is "${department}"`
                     },
                     { status: 400 }
                 );
@@ -86,6 +100,7 @@ export async function PUT(request: NextRequest) {
                 user.department = manager.department;
             }
         }
+
 
         // Update fields
         if (department !== undefined) {
