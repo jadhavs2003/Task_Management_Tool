@@ -13,12 +13,13 @@ export default function RegistrationForm() {
     password: '',
     confirmPassword: '',
     mobileNumber: '',
+    department: '',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
@@ -67,6 +68,7 @@ export default function RegistrationForm() {
           password: '',
           confirmPassword: '',
           mobileNumber: '',
+          department: '',
         });
 
         // Redirect to login page after 2 seconds
@@ -214,6 +216,30 @@ export default function RegistrationForm() {
             className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
             placeholder="Enter your mobile number"
           />
+        </div>
+        <div className="animate-fade-in-delay-2">
+          <label htmlFor="department" className="block text-sm font-medium text-gray-700">
+            Department <span className="text-red-500">*</span>
+          </label>
+          <select
+            id="department"
+            name="department"
+            value={formData.department}
+            onChange={handleChange}
+            required
+            disabled={loading}
+            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 bg-white"
+          >
+            <option value="">Select your department</option>
+            <option value="Software">Software</option>
+            <option value="Data Science">Data Science</option>
+            <option value="Quality Assurance">Quality Assurance</option>
+            <option value="Product Management">Product Management</option>
+            <option value="Other">Other</option>
+          </select>
+          <p className="mt-1 text-xs text-gray-500">
+            Select the department you belong to
+          </p>
         </div>
         <button
           type="submit"

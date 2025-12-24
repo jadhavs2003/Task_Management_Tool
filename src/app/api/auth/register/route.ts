@@ -15,12 +15,12 @@ export async function POST(request: NextRequest) {
 
         // Parse request body
         const body = await request.json();
-        const { firstName, middleName, lastName, email, password, confirmPassword, mobileNumber, role } = body;
+        const { firstName, middleName, lastName, email, password, confirmPassword, mobileNumber, department, role } = body;
 
         // Validation
-        if (!firstName || !lastName || !email || !password || !mobileNumber) {
+        if (!firstName || !lastName || !email || !password || !mobileNumber || !department) {
             return NextResponse.json(
-                { success: false, message: 'Please provide all required fields' },
+                { success: false, message: 'Please provide all required fields including department' },
                 { status: 400 }
             );
         }
@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
             email: email.toLowerCase(),
             password, // Will be hashed by the pre-save hook
             mobileNumber,
+            department: department || null, // Save the selected department
             role: 'employee', // Always set role as employee for registrations
         });
 
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
                     lastName: newUser.lastName,
                     email: newUser.email,
                     mobileNumber: newUser.mobileNumber,
+                    department: newUser.department,
                     role: newUser.role,
                     createdAt: newUser.createdAt,
                 },
