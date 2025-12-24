@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import EmployeeTasksModal from '@/components/admin/EmployeeTasksModal';
 import TaskCardAdmin from '@/components/admin/TaskCardAdmin';
 import * as XLSX from 'xlsx';
 
@@ -58,9 +57,11 @@ export default function AdminTasksPage() {
     const [tasksLoading, setTasksLoading] = useState(false);
     const [tasksError, setTasksError] = useState<string | null>(null);
 
-    // Modal state
+    // Employee tasks view state
     const [selectedEmployee, setSelectedEmployee] = useState<EmployeeTaskSummary | null>(null);
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [employeeSearchQuery, setEmployeeSearchQuery] = useState('');
+    const [employeeStatusFilter, setEmployeeStatusFilter] = useState<string>('All');
+    const [employeePriorityFilter, setEmployeePriorityFilter] = useState<string>('All');
 
     useEffect(() => {
         const verifyAuth = async () => {
@@ -166,12 +167,67 @@ export default function AdminTasksPage() {
     // Handle viewing employee tasks
     const handleViewEmployeeTasks = (employee: EmployeeTaskSummary) => {
         setSelectedEmployee(employee);
-        setIsModalOpen(true);
+        // Reset filters when switching employees
+        setEmployeeSearchQuery('');
+        setEmployeeStatusFilter('All');
+        setEmployeePriorityFilter('All');
     };
 
-    const handleCloseModal = () => {
-        setIsModalOpen(false);
+    const handleBackToSummary = () => {
         setSelectedEmployee(null);
+        setEmployeeSearchQuery('');
+        setEmployeeStatusFilter('All');
+        setEmployeePriorityFilter('All');
+    };
+
+    // Filter employee tasks
+    const filterEmployeeTasks = (taskList: Task[]): Task[] => {
+        return taskList.filter(task => {
+            // Search filter (case-insensitive)
+            const matchesSearch = employeeSearchQuery.trim() === '' ||
+                task.title.toLowerCase().includes(employeeSearchQuery.toLowerCase()) ||
+                task.description.toLowerCase().includes(employeeSearchQuery.toLowerCase());
+
+            // Status filter
+            const matchesStatus = employeeStatusFilter === 'All' || task.status === employeeStatusFilter;
+
+            // Priority filter
+            const matchesPriority = employeePriorityFilter === 'All' || task.priority === employeePriorityFilter;
+
+            return matchesSearch && matchesStatus && matchesPriority;
+        });
+    };
+
+    // Group filtered employee tasks by date
+    const getGroupedEmployeeTasks = (employee: EmployeeTaskSummary) => {
+        const filteredTasks = filterEmployeeTasks(employee.tasks);
+
+        const grouped: { today: Task[]; yesterday: Task[]; others: Record<string, Task[]> } = {
+            today: [],
+            yesterday: [],
+            others: {}
+        };
+
+        const today = new Date().toDateString();
+        const yesterday = new Date(Date.now() - 86400000).toDateString();
+
+        filteredTasks.forEach(task => {
+            const taskDate = new Date(task.startDate).toDateString();
+
+            if (taskDate === today) {
+                grouped.today.push(task);
+            } else if (taskDate === yesterday) {
+                grouped.yesterday.push(task);
+            } else {
+                const dateKey = new Date(task.startDate).toLocaleDateString('en-GB');
+                if (!grouped.others[dateKey]) {
+                    grouped.others[dateKey] = [];
+                }
+                grouped.others[dateKey].push(task);
+            }
+        });
+
+        return grouped;
     };
 
     // Export to Excel function with employee-wise formatting
@@ -276,22 +332,38 @@ export default function AdminTasksPage() {
             <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                        All Tasks
+                        {selectedEmployee ? `${selectedEmployee.employeeName}'s Tasks` : 'All Tasks'}
                     </h1>
                     <p className="text-gray-600 mt-2">
-                        View and manage all tasks in the system
+                        {selectedEmployee
+                            ? `View and manage tasks assigned to ${selectedEmployee.employeeName}`
+                            : 'View and manage all tasks in the system'
+                        }
                     </p>
                 </div>
-                <button
-                    onClick={handleExportToExcel}
-                    disabled={employeeSummaries.length === 0}
-                    className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
-                >
-                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Export to Excel
-                </button>
+                <div className="flex gap-3">
+                    {selectedEmployee && (
+                        <button
+                            onClick={handleBackToSummary}
+                            className="inline-flex items-center justify-center px-4 py-3 border border-gray-300 text-gray-700 font-bold rounded-lg hover:bg-gray-50 transition-all duration-200"
+                        >
+                            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+                            </svg>
+                            Back to Summary
+                        </button>
+                    )}
+                    <button
+                        onClick={handleExportToExcel}
+                        disabled={employeeSummaries.length === 0}
+                        className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
+                    >
+                        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export to Excel
+                    </button>
+                </div>
             </div>
 
             {/* Loading State */}
@@ -316,135 +388,322 @@ export default function AdminTasksPage() {
                 </div>
             )}
 
-            {/* Employee Task Summary Table */}
+            {/* Conditional Content: Summary Table or Employee Tasks */}
             {!tasksLoading && !tasksError && (
-                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                    <div className="bg-gradient-to-r from-green-500 to-teal-500 px-6 py-4">
-                        <div className="flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-white">
-                                Employee Task Summary ({employeeSummaries.length} employees)
-                            </h2>
-                            <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
-                                <p className="text-white text-sm font-medium">
-                                    Total Tasks: {employeeSummaries.reduce((sum, emp) => sum + emp.totalTasks, 0)}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                <>
+                    {selectedEmployee ? (
+                        /* Employee Tasks View - Similar to Employee Tasks Page */
+                        <div>
+                            {/* Search and Filter Section */}
+                            <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl shadow-sm border border-green-100 p-6 mb-8">
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                                    {/* Search Bar */}
+                                    <div className="lg:col-span-1">
+                                        <label htmlFor="employeeSearch" className="block text-sm font-medium text-gray-900 mb-2">
+                                            Search Tasks
+                                        </label>
+                                        <div className="relative">
+                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                </svg>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                id="employeeSearch"
+                                                value={employeeSearchQuery}
+                                                onChange={(e) => setEmployeeSearchQuery(e.target.value)}
+                                                placeholder="Search by title or description..."
+                                                className="block w-full pl-10 pr-10 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white"
+                                            />
+                                            {employeeSearchQuery && (
+                                                <button
+                                                    onClick={() => setEmployeeSearchQuery('')}
+                                                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                                                >
+                                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
 
-                    {/* Table */}
-                    {employeeSummaries.length === 0 ? (
-                        <div className="text-center py-12">
-                            <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                            </svg>
-                            <h3 className="text-lg font-semibold text-gray-900 mb-2">No tasks found</h3>
-                            <p className="text-gray-600">No tasks have been created in the system yet.</p>
-                        </div>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead className="bg-gray-50 border-b border-gray-200">
-                                    <tr>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            Employee
-                                        </th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            Email
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            Total Tasks
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            Completed
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            Pending
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            In Progress
-                                        </th>
-                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            Blocked
-                                        </th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                            Action
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
-                                    {employeeSummaries.map((employee) => (
-                                        <tr key={employee.employeeId} className="hover:bg-gray-50 transition-colors">
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center">
-                                                    <div className="flex-shrink-0 h-10 w-10 bg-gradient-to-br from-green-400 to-teal-400 rounded-full flex items-center justify-center text-white font-bold">
-                                                        {employee.employeeName.split(' ').map(n => n[0]).join('')}
-                                                    </div>
-                                                    <div className="ml-4">
-                                                        <div className="text-sm font-semibold text-gray-900">
-                                                            {employee.employeeName}
-                                                        </div>
+                                    {/* Status Filter */}
+                                    <div className="lg:col-span-1">
+                                        <label htmlFor="employeeStatusFilter" className="block text-sm font-medium text-gray-900 mb-2">
+                                            Filter by Status
+                                        </label>
+                                        <div className="relative">
+                                            <select
+                                                id="employeeStatusFilter"
+                                                value={employeeStatusFilter}
+                                                onChange={(e) => setEmployeeStatusFilter(e.target.value)}
+                                                className="block w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white appearance-none cursor-pointer"
+                                            >
+                                                <option value="All">All Status</option>
+                                                <option value="Pending">Pending</option>
+                                                <option value="In Progress">In Progress</option>
+                                                <option value="Completed">Completed</option>
+                                                <option value="Blocked">Blocked</option>
+                                            </select>
+                                            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Priority Filter */}
+                                    <div className="lg:col-span-1">
+                                        <label htmlFor="employeePriorityFilter" className="block text-sm font-medium text-gray-900 mb-2">
+                                            Filter by Priority
+                                        </label>
+                                        <div className="relative">
+                                            <select
+                                                id="employeePriorityFilter"
+                                                value={employeePriorityFilter}
+                                                onChange={(e) => setEmployeePriorityFilter(e.target.value)}
+                                                className="block w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white appearance-none cursor-pointer"
+                                            >
+                                                <option value="All">All Priorities</option>
+                                                <option value="Low">Low</option>
+                                                <option value="Medium">Medium</option>
+                                                <option value="High">High</option>
+                                            </select>
+                                            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Clear Filters Button */}
+                                {(employeeSearchQuery.trim() !== '' || employeeStatusFilter !== 'All' || employeePriorityFilter !== 'All') && (
+                                    <div className="mt-4 flex items-center justify-between">
+                                        <p className="text-sm text-gray-600">
+                                            Showing filtered results ({filterEmployeeTasks(selectedEmployee.tasks).length} of {selectedEmployee.tasks.length} tasks)
+                                        </p>
+                                        <button
+                                            onClick={() => {
+                                                setEmployeeSearchQuery('');
+                                                setEmployeeStatusFilter('All');
+                                                setEmployeePriorityFilter('All');
+                                            }}
+                                            className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                                        >
+                                            <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                            Clear Filters
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Tasks Display */}
+                            {(() => {
+                                const groupedTasks = getGroupedEmployeeTasks(selectedEmployee);
+                                const hasTasks = groupedTasks.today.length > 0 || groupedTasks.yesterday.length > 0 || Object.keys(groupedTasks.others).length > 0;
+
+                                if (!hasTasks) {
+                                    return (
+                                        <div className="text-center py-16 bg-white rounded-xl shadow-sm border border-gray-100">
+                                            <div className="bg-yellow-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                                </svg>
+                                            </div>
+                                            <h3 className="text-lg font-medium text-gray-900">No tasks match your filters</h3>
+                                            <p className="text-gray-500 mt-1 mb-6">
+                                                Try adjusting your search or filter criteria to find what you're looking for.
+                                            </p>
+                                            <button
+                                                onClick={() => {
+                                                    setEmployeeSearchQuery('');
+                                                    setEmployeeStatusFilter('All');
+                                                    setEmployeePriorityFilter('All');
+                                                }}
+                                                className="text-green-600 font-medium hover:text-green-700 underline"
+                                            >
+                                                Clear All Filters
+                                            </button>
+                                        </div>
+                                    );
+                                }
+
+                                return (
+                                    <>
+                                        {/* Today's Tasks */}
+                                        {groupedTasks.today.length > 0 && (
+                                            <div className="mb-8">
+                                                <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
+                                                    Today ({groupedTasks.today.length})
+                                                </h3>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                    {groupedTasks.today.map((task) => (
+                                                        <TaskCardAdmin key={task._id} task={task} />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Yesterday's Tasks */}
+                                        {groupedTasks.yesterday.length > 0 && (
+                                            <div className="mb-8">
+                                                <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
+                                                    Yesterday ({groupedTasks.yesterday.length})
+                                                </h3>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                    {groupedTasks.yesterday.map((task) => (
+                                                        <TaskCardAdmin key={task._id} task={task} />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Other Dates */}
+                                        {Object.entries(groupedTasks.others)
+                                            .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime())
+                                            .map(([date, taskList]) => (
+                                                <div className="mb-8" key={date}>
+                                                    <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
+                                                        {date} ({taskList.length})
+                                                    </h3>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                        {taskList.map((task) => (
+                                                            <TaskCardAdmin key={task._id} task={task} />
+                                                        ))}
                                                     </div>
                                                 </div>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="text-sm text-gray-900">{employee.employeeEmail}</div>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
-                                                    {employee.totalTasks}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
-                                                    {employee.completedTasks}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
-                                                    {employee.pendingTasks}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
-                                                    {employee.inProgressTasks}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
-                                                    {employee.blockedTasks}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                                <button
-                                                    onClick={() => handleViewEmployeeTasks(employee)}
-                                                    className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 text-white font-medium rounded-lg hover:shadow-md transform hover:scale-105 transition-all duration-200"
-                                                >
-                                                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                    </svg>
-                                                    View Tasks
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                            ))}
+                                    </>
+                                );
+                            })()}
+                        </div>
+                    ) : (
+                        /* Employee Task Summary Table */
+                        <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-gradient-to-r from-green-500 to-teal-500 px-6 py-4">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="text-xl font-bold text-white">
+                                        Employee Task Summary ({employeeSummaries.length} employees)
+                                    </h2>
+                                    <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                                        <p className="text-white text-sm font-medium">
+                                            Total Tasks: {employeeSummaries.reduce((sum, emp) => sum + emp.totalTasks, 0)}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Table */}
+                            {employeeSummaries.length === 0 ? (
+                                <div className="text-center py-12">
+                                    <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                    </svg>
+                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No tasks found</h3>
+                                    <p className="text-gray-600">No tasks have been created in the system yet.</p>
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full">
+                                        <thead className="bg-gray-50 border-b border-gray-200">
+                                            <tr>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Employee
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Email
+                                                </th>
+                                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Total Tasks
+                                                </th>
+                                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Completed
+                                                </th>
+                                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Pending
+                                                </th>
+                                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    In Progress
+                                                </th>
+                                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Blocked
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    Action
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="bg-white divide-y divide-gray-200">
+                                            {employeeSummaries.map((employee) => (
+                                                <tr key={employee.employeeId} className="hover:bg-gray-50 transition-colors">
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="flex items-center">
+                                                            <div className="flex-shrink-0 h-10 w-10 bg-gradient-to-br from-green-400 to-teal-400 rounded-full flex items-center justify-center text-white font-bold">
+                                                                {employee.employeeName.split(' ').map(n => n[0]).join('')}
+                                                            </div>
+                                                            <div className="ml-4">
+                                                                <div className="text-sm font-semibold text-gray-900">
+                                                                    {employee.employeeName}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm text-gray-900">{employee.employeeEmail}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                                                            {employee.totalTasks}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                                                            {employee.completedTasks}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
+                                                            {employee.pendingTasks}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                                                            {employee.inProgressTasks}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
+                                                            {employee.blockedTasks}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                        <button
+                                                            onClick={() => handleViewEmployeeTasks(employee)}
+                                                            className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 text-white font-medium rounded-lg hover:shadow-md transform hover:scale-105 transition-all duration-200"
+                                                        >
+                                                            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                            </svg>
+                                                            View Tasks
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
                         </div>
                     )}
-                </div>
-            )}
-
-            {/* Employee Tasks Modal */}
-            {selectedEmployee && (
-                <EmployeeTasksModal
-                    isOpen={isModalOpen}
-                    onClose={handleCloseModal}
-                    employeeName={selectedEmployee.employeeName}
-                    employeeEmail={selectedEmployee.employeeEmail}
-                    tasks={selectedEmployee.tasks}
-                />
+                </>
             )}
         </div>
     );
