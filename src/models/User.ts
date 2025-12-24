@@ -12,6 +12,10 @@ export interface IUser extends Document {
     mobileNumber: string;
     role: UserRole;
     isActive: boolean;
+    // Hierarchy fields
+    managerId?: mongoose.Types.ObjectId | null;
+    department?: string;
+    position?: string;
     createdAt: Date;
     updatedAt: Date;
     comparePassword(candidatePassword: string): Promise<boolean>;
@@ -70,6 +74,22 @@ const UserSchema = new Schema<IUser>(
         isActive: {
             type: Boolean,
             default: true,
+        },
+        // Hierarchy fields
+        managerId: {
+            type: Schema.Types.ObjectId,
+            ref: 'User',
+            default: null,
+        },
+        department: {
+            type: String,
+            trim: true,
+            maxlength: [100, 'Department cannot exceed 100 characters'],
+        },
+        position: {
+            type: String,
+            trim: true,
+            maxlength: [100, 'Position cannot exceed 100 characters'],
         },
     },
     {
