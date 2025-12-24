@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import EmployeeTasksModal from '@/components/admin/EmployeeTasksModal';
 import TaskCardAdmin from '@/components/admin/TaskCardAdmin';
 import * as XLSX from 'xlsx';
 
@@ -30,6 +31,18 @@ interface Task {
     };
 }
 
+interface EmployeeTaskSummary {
+    employeeId: string;
+    employeeName: string;
+    employeeEmail: string;
+    totalTasks: number;
+    completedTasks: number;
+    pendingTasks: number;
+    inProgressTasks: number;
+    blockedTasks: number;
+    tasks: Task[];
+}
+
 interface GroupedTasks {
     today: Task[];
     yesterday: Task[];
@@ -41,8 +54,13 @@ export default function AdminTasksPage() {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [tasks, setTasks] = useState<GroupedTasks | null>(null);
+    const [employeeSummaries, setEmployeeSummaries] = useState<EmployeeTaskSummary[]>([]);
     const [tasksLoading, setTasksLoading] = useState(false);
     const [tasksError, setTasksError] = useState<string | null>(null);
+
+    // Modal state
+    const [selectedEmployee, setSelectedEmployee] = useState<EmployeeTaskSummary | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     useEffect(() => {
         const verifyAuth = async () => {
@@ -95,41 +113,77 @@ export default function AdminTasksPage() {
         }
     }, [user]);
 
-    // Export to Excel function with enhanced formatting
-    const handleExportToExcel = () => {
+    // Process tasks into employee summaries
+    useEffect(() => {
         if (!tasks) return;
 
-        // Flatten all tasks into a single array
         const allTasks: Task[] = [
             ...tasks.today,
             ...tasks.yesterday,
             ...Object.values(tasks.others).flat()
         ];
 
-        if (allTasks.length === 0) {
+        // Group tasks by employee
+        const employeeMap = new Map<string, Task[]>();
+
+        allTasks.forEach(task => {
+            if (task.createdBy) {
+                const employeeKey = task.createdBy.email; // Use email as unique key
+                if (!employeeMap.has(employeeKey)) {
+                    employeeMap.set(employeeKey, []);
+                }
+                employeeMap.get(employeeKey)!.push(task);
+            }
+        });
+
+        // Create summaries
+        const summaries: EmployeeTaskSummary[] = Array.from(employeeMap.entries()).map(([email, employeeTasks]) => {
+            const employee = employeeTasks[0].createdBy!;
+            const completedTasks = employeeTasks.filter(t => t.status === 'Completed').length;
+            const pendingTasks = employeeTasks.filter(t => t.status === 'Pending').length;
+            const inProgressTasks = employeeTasks.filter(t => t.status === 'In Progress').length;
+            const blockedTasks = employeeTasks.filter(t => t.status === 'Blocked').length;
+
+            return {
+                employeeId: email, // Using email as ID for simplicity
+                employeeName: `${employee.firstName} ${employee.lastName}`,
+                employeeEmail: employee.email,
+                totalTasks: employeeTasks.length,
+                completedTasks,
+                pendingTasks,
+                inProgressTasks,
+                blockedTasks,
+                tasks: employeeTasks
+            };
+        });
+
+        // Sort by total tasks (descending)
+        summaries.sort((a, b) => b.totalTasks - a.totalTasks);
+
+        setEmployeeSummaries(summaries);
+    }, [tasks]);
+
+    // Handle viewing employee tasks
+    const handleViewEmployeeTasks = (employee: EmployeeTaskSummary) => {
+        setSelectedEmployee(employee);
+        setIsModalOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        setSelectedEmployee(null);
+    };
+
+    // Export to Excel function with employee-wise formatting
+    const handleExportToExcel = () => {
+        if (employeeSummaries.length === 0) {
             alert('No tasks available to export');
             return;
         }
 
-        // Sort tasks by start date (newest first) to ensure tasks with same date are consecutive
-        const sortedTasks = [...allTasks].sort((a, b) => {
-            return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
-        });
-
-        // Group tasks by date for better organization
-        const tasksByDate: { [key: string]: Task[] } = {};
-        sortedTasks.forEach(task => {
-            const dateKey = new Date(task.startDate).toLocaleDateString('en-GB');
-            if (!tasksByDate[dateKey]) {
-                tasksByDate[dateKey] = [];
-            }
-            tasksByDate[dateKey].push(task);
-        });
-
-        // Build Excel data with enhanced formatting
+        // Build Excel data with employee-wise organization
         const excelData: any[] = [];
-        // Column order: Task Date first, then S.No
-        const columnHeaders = ['Task Date', 'S.No', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason', 'Created By'];
+        const columnHeaders = ['Employee Name', 'Employee Email', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
         // Add header row
         const headerRow: any = {};
@@ -145,24 +199,17 @@ export default function AdminTasksPage() {
         });
         excelData.push(emptyRow);
 
-        // Process each date group
-        const dateKeys = Object.keys(tasksByDate).sort((a, b) => {
-            const dateA = a.split('/').reverse().join('-');
-            const dateB = b.split('/').reverse().join('-');
-            return dateB.localeCompare(dateA); // Newest first
-        });
+        // Process each employee
+        employeeSummaries.forEach((employee, employeeIndex) => {
+            // Sort employee tasks by date (newest first)
+            const sortedTasks = [...employee.tasks].sort((a, b) =>
+                new Date(b.startDate).getTime() - new Date(a.startDate).getTime()
+            );
 
-        dateKeys.forEach((dateKey, groupIndex) => {
-            const tasksInGroup = tasksByDate[dateKey];
-
-            tasksInGroup.forEach((task, taskIndex) => {
-                const createdBy = task.createdBy
-                    ? `${task.createdBy.firstName} ${task.createdBy.lastName} (${task.createdBy.email})`
-                    : 'N/A';
-
+            sortedTasks.forEach((task, taskIndex) => {
                 const row: any = {
-                    'Task Date': taskIndex === 0 ? dateKey : '', // Show date only for first task in group
-                    'S.No': taskIndex + 1, // Date-wise serial number (resets for each date)
+                    'Employee Name': taskIndex === 0 ? employee.employeeName : '', // Show employee name only for first task
+                    'Employee Email': taskIndex === 0 ? employee.employeeEmail : '', // Show email only for first task
                     'Task Title': task.title,
                     'Task Description': task.description,
                     'Category': task.category,
@@ -170,14 +217,13 @@ export default function AdminTasksPage() {
                     'Start Date': new Date(task.startDate).toLocaleDateString('en-GB'),
                     'End Date': task.endDate ? new Date(task.endDate).toLocaleDateString('en-GB') : 'N/A',
                     'Status': task.status,
-                    'Incomplete Reason': task.incompleteReason || 'N/A',
-                    'Created By': createdBy
+                    'Incomplete Reason': task.incompleteReason || 'N/A'
                 };
                 excelData.push(row);
             });
 
-            // Add empty row between date groups (except after the last group)
-            if (groupIndex < dateKeys.length - 1) {
+            // Add empty row between employees (except after the last employee)
+            if (employeeIndex < employeeSummaries.length - 1) {
                 excelData.push(emptyRow);
             }
         });
@@ -185,12 +231,12 @@ export default function AdminTasksPage() {
         // Create worksheet from the structured data
         const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'All Tasks');
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Employee Tasks');
 
         // Set column widths for better readability
         const columnWidths = [
-            { wch: 12 }, // Task Date
-            { wch: 6 },  // S.No
+            { wch: 20 }, // Employee Name
+            { wch: 30 }, // Employee Email
             { wch: 25 }, // Task Title
             { wch: 40 }, // Task Description
             { wch: 15 }, // Category
@@ -198,14 +244,13 @@ export default function AdminTasksPage() {
             { wch: 12 }, // Start Date
             { wch: 12 }, // End Date
             { wch: 12 }, // Status
-            { wch: 30 }, // Incomplete Reason
-            { wch: 35 }  // Created By
+            { wch: 30 }  // Incomplete Reason
         ];
         worksheet['!cols'] = columnWidths;
 
         // Generate filename with current date
         const currentDate = new Date().toISOString().split('T')[0];
-        const filename = `Admin_All_Tasks_${currentDate}.xlsx`;
+        const filename = `Admin_Employee_Tasks_${currentDate}.xlsx`;
 
         // Download the file
         XLSX.writeFile(workbook, filename);
@@ -239,7 +284,7 @@ export default function AdminTasksPage() {
                 </div>
                 <button
                     onClick={handleExportToExcel}
-                    disabled={!tasks || (tasks.today.length === 0 && tasks.yesterday.length === 0 && Object.keys(tasks.others).length === 0)}
+                    disabled={employeeSummaries.length === 0}
                     className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
                 >
                     <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -271,68 +316,135 @@ export default function AdminTasksPage() {
                 </div>
             )}
 
-            {/* Tasks List - Using Employee Dashboard Pattern */}
-            {!tasksLoading && !tasksError && tasks && (
-                <>
-                    {/* Check if there are any tasks */}
-                    {tasks.today.length === 0 && tasks.yesterday.length === 0 && Object.keys(tasks.others).length === 0 ? (
-                        <div className="text-center py-16 bg-white rounded-xl shadow-sm border border-gray-100">
-                            <div className="bg-green-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                </svg>
+            {/* Employee Task Summary Table */}
+            {!tasksLoading && !tasksError && (
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div className="bg-gradient-to-r from-green-500 to-teal-500 px-6 py-4">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-xl font-bold text-white">
+                                Employee Task Summary ({employeeSummaries.length} employees)
+                            </h2>
+                            <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                                <p className="text-white text-sm font-medium">
+                                    Total Tasks: {employeeSummaries.reduce((sum, emp) => sum + emp.totalTasks, 0)}
+                                </p>
                             </div>
-                            <h3 className="text-lg font-medium text-gray-900">No tasks found</h3>
-                            <p className="text-gray-500 mt-1">No tasks have been created in the system yet.</p>
+                        </div>
+                    </div>
+
+                    {/* Table */}
+                    {employeeSummaries.length === 0 ? (
+                        <div className="text-center py-12">
+                            <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">No tasks found</h3>
+                            <p className="text-gray-600">No tasks have been created in the system yet.</p>
                         </div>
                     ) : (
-                        <>
-                            {/* Today's Tasks */}
-                            {tasks.today.length > 0 && (
-                                <div className="mb-8">
-                                    <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
-                                        Today
-                                    </h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                        {tasks.today.map((task) => (
-                                            <TaskCardAdmin key={task._id} task={task} />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Yesterday's Tasks */}
-                            {tasks.yesterday.length > 0 && (
-                                <div className="mb-8">
-                                    <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
-                                        Yesterday
-                                    </h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                        {tasks.yesterday.map((task) => (
-                                            <TaskCardAdmin key={task._id} task={task} />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Other Dates */}
-                            {Object.entries(tasks.others)
-                                .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime())
-                                .map(([date, taskList]) => (
-                                    <div className="mb-8" key={date}>
-                                        <h3 className="text-gray-500 font-semibold text-sm uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
-                                            {date}
-                                        </h3>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                            {taskList.map((task) => (
-                                                <TaskCardAdmin key={task._id} task={task} />
-                                            ))}
-                                        </div>
-                                    </div>
-                                ))}
-                        </>
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead className="bg-gray-50 border-b border-gray-200">
+                                    <tr>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            Employee
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            Email
+                                        </th>
+                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            Total Tasks
+                                        </th>
+                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            Completed
+                                        </th>
+                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            Pending
+                                        </th>
+                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            In Progress
+                                        </th>
+                                        <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            Blocked
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                            Action
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-gray-200">
+                                    {employeeSummaries.map((employee) => (
+                                        <tr key={employee.employeeId} className="hover:bg-gray-50 transition-colors">
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="flex items-center">
+                                                    <div className="flex-shrink-0 h-10 w-10 bg-gradient-to-br from-green-400 to-teal-400 rounded-full flex items-center justify-center text-white font-bold">
+                                                        {employee.employeeName.split(' ').map(n => n[0]).join('')}
+                                                    </div>
+                                                    <div className="ml-4">
+                                                        <div className="text-sm font-semibold text-gray-900">
+                                                            {employee.employeeName}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                <div className="text-sm text-gray-900">{employee.employeeEmail}</div>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                                                    {employee.totalTasks}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                                                    {employee.completedTasks}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
+                                                    {employee.pendingTasks}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+                                                    {employee.inProgressTasks}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
+                                                    {employee.blockedTasks}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button
+                                                    onClick={() => handleViewEmployeeTasks(employee)}
+                                                    className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 text-white font-medium rounded-lg hover:shadow-md transform hover:scale-105 transition-all duration-200"
+                                                >
+                                                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                    </svg>
+                                                    View Tasks
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     )}
-                </>
+                </div>
+            )}
+
+            {/* Employee Tasks Modal */}
+            {selectedEmployee && (
+                <EmployeeTasksModal
+                    isOpen={isModalOpen}
+                    onClose={handleCloseModal}
+                    employeeName={selectedEmployee.employeeName}
+                    employeeEmail={selectedEmployee.employeeEmail}
+                    tasks={selectedEmployee.tasks}
+                />
             )}
         </div>
     );
