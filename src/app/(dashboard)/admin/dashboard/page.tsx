@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminSidebar from '@/components/layout/AdminSidebar';
 import DashboardOverview from '@/components/features/dashboard/DashboardOverview';
+import OrgChart from '@/components/OrgChart';
 import * as XLSX from 'xlsx';
 
 interface User {
@@ -1877,7 +1878,7 @@ export default function AdminDashboard() {
                                                 <option value="">-- Select a user --</option>
                                                 {allUsers.filter(u => u.role !== 'admin').map(user => (
                                                     <option key={user._id} value={user._id}>
-                                                        {user.firstName} {user.lastName} ({user.email}) - {user.role}
+                                                        {user.firstName} {user.lastName} ({user.email})
                                                     </option>
                                                 ))}
                                             </select>
@@ -1898,7 +1899,7 @@ export default function AdminDashboard() {
                                                 <option value="">-- No Manager (Top Level) --</option>
                                                 {allUsers.filter(u => u._id !== selectedUserId).map(user => (
                                                     <option key={user._id} value={user._id}>
-                                                        {user.firstName} {user.lastName} ({user.role})
+                                                        {user.firstName} {user.lastName} 
                                                     </option>
                                                 ))}
                                             </select>
@@ -2007,23 +2008,7 @@ export default function AdminDashboard() {
 
                                 {/* Hierarchy Tree */}
                                 {!hierarchyLoading && !hierarchyError && (
-                                    <div className="p-6">
-                                        {hierarchy.length === 0 ? (
-                                            <div className="text-center py-12">
-                                                <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                                </svg>
-                                                <h3 className="text-lg font-semibold text-gray-900 mb-2">No Hierarchy Defined</h3>
-                                                <p className="text-gray-600">Start by assigning managers to employees above.</p>
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-4">
-                                                {hierarchy.map((user) => (
-                                                    <HierarchyNode key={user._id} user={user} level={0} onSelectUser={handleSelectUser} />
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
+                                    <OrgChart hierarchy={hierarchy} onSelectUser={handleSelectUser} />
                                 )}
                             </div>
                         </div>
