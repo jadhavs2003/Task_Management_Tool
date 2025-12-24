@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 interface User {
     userId: string;
@@ -12,8 +14,6 @@ interface User {
 
 interface AdminSidebarProps {
     user: User;
-    activeMenuItem: string;
-    onMenuClick: (menuItem: string) => void;
     onLogout: () => void;
     isSidebarOpen: boolean;
     onToggleSidebar: () => void;
@@ -21,12 +21,11 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({
     user,
-    activeMenuItem,
-    onMenuClick,
     onLogout,
     isSidebarOpen,
     onToggleSidebar
 }: AdminSidebarProps) {
+    const pathname = usePathname();
     // Sidebar menu items configuration
     const menuItems = [
         {
@@ -130,23 +129,27 @@ export default function AdminSidebar({
             >
                 {/* Sidebar Navigation - No scrollbar needed */}
                 <nav className="flex-1 px-4 py-6 space-y-2">
-                    {menuItems.map((item) => (
-                        <button
-                            key={item.id}
-                            onClick={() => onMenuClick(item.id)}
-                            className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 ${activeMenuItem === item.id
-                                ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
-                                : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
-                                }`}
-                        >
-                            <div className="flex items-center space-x-3">
-                                <span className={activeMenuItem === item.id ? 'text-white' : 'text-gray-500'}>
-                                    {item.icon}
-                                </span>
-                                <span className="font-medium">{item.label}</span>
-                            </div>
-                        </button>
-                    ))}
+                    {menuItems.map((item) => {
+                        const isActive = pathname === `/admin/${item.id}`;
+                        return (
+                            <Link
+                                key={item.id}
+                                href={`/admin/${item.id}`}
+                                onClick={() => isSidebarOpen && onToggleSidebar()} // Close sidebar on mobile after clicking
+                                className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 ${isActive
+                                    ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-md'
+                                    : 'text-gray-700 hover:bg-green-50 hover:text-green-600'
+                                    }`}
+                            >
+                                <div className="flex items-center space-x-3">
+                                    <span className={isActive ? 'text-white' : 'text-gray-500'}>
+                                        {item.icon}
+                                    </span>
+                                    <span className="font-medium">{item.label}</span>
+                                </div>
+                            </Link>
+                        );
+                    })}
 
                     {/* Logout Button */}
                     <button
