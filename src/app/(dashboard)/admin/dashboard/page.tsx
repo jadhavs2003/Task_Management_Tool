@@ -1899,7 +1899,7 @@ export default function AdminDashboard() {
                                                 <option value="">-- No Manager (Top Level) --</option>
                                                 {allUsers.filter(u => u._id !== selectedUserId).map(user => (
                                                     <option key={user._id} value={user._id}>
-                                                        {user.firstName} {user.lastName} 
+                                                        {user.firstName} {user.lastName}
                                                     </option>
                                                 ))}
                                             </select>

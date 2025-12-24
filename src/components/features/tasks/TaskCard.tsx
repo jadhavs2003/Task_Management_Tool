@@ -48,6 +48,7 @@ export default function TaskCard({ task, onUpdate }: TaskCardProps) {
     const [editReason, setEditReason] = useState(task.incompleteReason || '');
     const [updating, setUpdating] = useState(false);
     const [showFullDescription, setShowFullDescription] = useState(false);
+    const [showFullTitle, setShowFullTitle] = useState(false);
 
     const handleSaveStatus = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -91,7 +92,37 @@ export default function TaskCard({ task, onUpdate }: TaskCardProps) {
                                 {task.category}
                             </span>
                         </div>
-                        <h3 className="font-semibold text-gray-900 text-lg leading-tight">{task.title}</h3>
+                        <h3 className="font-semibold text-gray-900 text-lg leading-tight">
+                            {!showFullTitle && task.title.length > 60
+                                ? `${task.title.substring(0, 60)}...`
+                                : task.title
+                            }
+                        </h3>
+                        {task.title.length > 60 && (
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setShowFullTitle(!showFullTitle);
+                                }}
+                                className="mt-1 text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors inline-flex items-center gap-1"
+                            >
+                                {showFullTitle ? (
+                                    <>
+                                        View Less
+                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 15l7-7 7 7" />
+                                        </svg>
+                                    </>
+                                ) : (
+                                    <>
+                                        View More
+                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </>
+                                )}
+                            </button>
+                        )}
                     </div>
 
                     <div className="flex flex-col items-end gap-2">
