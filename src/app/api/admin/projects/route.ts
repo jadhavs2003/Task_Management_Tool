@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Validate category
-        const validCategories = ['AI/ML', 'Software', 'Web', 'Mobile', 'Data Science', 'DevOps', 'Other'];
+        const validCategories = ['Software', 'Data Science', 'Quality Assurance', 'Product Management'];
         if (!validCategories.includes(category)) {
             return NextResponse.json(
                 {

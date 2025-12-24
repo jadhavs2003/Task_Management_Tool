@@ -235,7 +235,6 @@ export default function RegistrationForm() {
             <option value="Data Science">Data Science</option>
             <option value="Quality Assurance">Quality Assurance</option>
             <option value="Product Management">Product Management</option>
-            <option value="Other">Other</option>
           </select>
           <p className="mt-1 text-xs text-gray-500">
             Select the department you belong to
@@ -259,4 +258,3 @@ export default function RegistrationForm() {
     </div>
   );
 }
-

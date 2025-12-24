@@ -2,7 +2,7 @@ import mongoose, { Schema, Document, Model } from 'mongoose';
 
 export interface IProject extends Document {
     title: string;
-    category: 'AI/ML' | 'Software' | 'Web' | 'Mobile' | 'Data Science' | 'DevOps' | 'Other';
+    category: 'Software' | 'Data Science' | 'Quality Assurance' | 'Product Management';
     createdAt: Date;
     updatedAt: Date;
 }
@@ -17,7 +17,7 @@ const ProjectSchema = new Schema<IProject>(
         },
         category: {
             type: String,
-            enum: ['AI/ML', 'Software', 'Web', 'Mobile', 'Data Science', 'DevOps', 'Other'],
+            enum: ['Software', 'Data Science', 'Quality Assurance', 'Product Management'],
             required: [true, 'Category is required'],
         },
     },

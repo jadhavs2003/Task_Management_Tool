@@ -1107,13 +1107,10 @@ export default function AdminDashboard() {
                                                 disabled={isSubmittingProject}
                                             >
                                                 <option value="">Select a category</option>
-                                                <option value="AI/ML">AI/ML</option>
                                                 <option value="Software">Software</option>
-                                                <option value="Web">Web</option>
-                                                <option value="Mobile">Mobile</option>
                                                 <option value="Data Science">Data Science</option>
-                                                <option value="DevOps">DevOps</option>
-                                                <option value="Other">Other</option>
+                                                <option value="Quality Assurance">Quality Assurance</option>
+                                                <option value="Product Management">Product Management</option>
                                             </select>
                                         </div>
                                     </div>
