@@ -22,6 +22,13 @@ interface Employee {
     isActive: boolean;
 }
 
+interface Project {
+    _id: string;
+    title: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
 interface TaskFormData {
     employeeId: string;
     title: string;
@@ -31,6 +38,7 @@ interface TaskFormData {
     startDate: string;
     endDate: string;
     status: 'Pending' | 'In Progress' | 'Completed' | 'Blocked';
+    projectId: string;
 }
 
 export default function AssignTasksPage() {
@@ -39,6 +47,8 @@ export default function AssignTasksPage() {
     const [loading, setLoading] = useState(true);
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [employeesLoading, setEmployeesLoading] = useState(false);
+    const [projects, setProjects] = useState<Project[]>([]);
+    const [projectsLoading, setProjectsLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -51,6 +61,7 @@ export default function AssignTasksPage() {
         startDate: new Date().toISOString().split('T')[0],
         endDate: '',
         status: 'Pending',
+        projectId: '',
     });
 
     useEffect(() => {
@@ -98,6 +109,28 @@ export default function AssignTasksPage() {
         }
     }, [user]);
 
+    useEffect(() => {
+        const fetchProjects = async () => {
+            setProjectsLoading(true);
+            try {
+                const response = await fetch('/api/admin/projects');
+                const data = await response.json();
+
+                if (data.success) {
+                    setProjects(data.data.projects || []);
+                }
+            } catch (error) {
+                console.error('Error fetching projects:', error);
+            } finally {
+                setProjectsLoading(false);
+            }
+        };
+
+        if (user) {
+            fetchProjects();
+        }
+    }, [user]);
+
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -135,6 +168,7 @@ export default function AssignTasksPage() {
                     startDate: new Date().toISOString().split('T')[0],
                     endDate: '',
                     status: 'Pending',
+                    projectId: '',
                 });
             } else {
                 setMessage({ type: 'error', text: data.message || 'Failed to assign task' });
@@ -217,6 +251,31 @@ export default function AssignTasksPage() {
                                 {employees.map((employee) => (
                                     <option key={employee.userId} value={employee.userId}>
                                         {employee.fullName} ({employee.email})
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </div>
+
+                    {/* Project Selection */}
+                    <div>
+                        <label htmlFor="projectId" className="block text-sm font-semibold text-gray-700 mb-2">
+                            Project (Optional)
+                        </label>
+                        {projectsLoading ? (
+                            <div className="text-gray-500 text-sm">Loading projects...</div>
+                        ) : (
+                            <select
+                                id="projectId"
+                                name="projectId"
+                                value={formData.projectId}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                            >
+                                <option value="">-- Select a Project (Optional) --</option>
+                                {projects.map((project) => (
+                                    <option key={project._id} value={project._id}>
+                                        {project.title}
                                     </option>
                                 ))}
                             </select>
@@ -362,7 +421,7 @@ export default function AssignTasksPage() {
                         </button>
                         <button
                             type="submit"
-                            disabled={submitting || employeesLoading}
+                            disabled={submitting || employeesLoading || projectsLoading}
                             className="px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-lg hover:shadow-lg transform hover:scale-105 transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                         >
                             {submitting ? 'Assigning...' : 'Assign Task'}

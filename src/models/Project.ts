@@ -2,7 +2,6 @@ import mongoose, { Schema, Document, Model } from 'mongoose';
 
 export interface IProject extends Document {
     title: string;
-    category: 'AI/ML' | 'Software' | 'Web' | 'Mobile' | 'Data Science' | 'DevOps' | 'Other';
     createdAt: Date;
     updatedAt: Date;
 }
@@ -14,11 +13,6 @@ const ProjectSchema = new Schema<IProject>(
             required: [true, 'Project title is required'],
             trim: true,
             maxlength: [100, 'Title cannot exceed 100 characters'],
-        },
-        category: {
-            type: String,
-            enum: ['AI/ML', 'Software', 'Web', 'Mobile', 'Data Science', 'DevOps', 'Other'],
-            required: [true, 'Category is required'],
         },
     },
     {

@@ -14,7 +14,6 @@ interface User {
 interface Project {
     _id: string;
     title: string;
-    category: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -29,7 +28,6 @@ export default function AdminProjectsPage() {
 
     // Project form state
     const [projectTitle, setProjectTitle] = useState('');
-    const [projectCategory, setProjectCategory] = useState('');
     const [projectFormError, setProjectFormError] = useState<string | null>(null);
     const [projectFormSuccess, setProjectFormSuccess] = useState<string | null>(null);
     const [isSubmittingProject, setIsSubmittingProject] = useState(false);
@@ -98,11 +96,6 @@ export default function AdminProjectsPage() {
             return;
         }
 
-        if (!projectCategory) {
-            setProjectFormError('Project category is required');
-            return;
-        }
-
         setIsSubmittingProject(true);
 
         try {
@@ -113,7 +106,6 @@ export default function AdminProjectsPage() {
                 },
                 body: JSON.stringify({
                     title: projectTitle.trim(),
-                    category: projectCategory,
                 }),
             });
 
@@ -123,7 +115,6 @@ export default function AdminProjectsPage() {
                 setProjectFormSuccess('Project created successfully!');
                 // Clear form
                 setProjectTitle('');
-                setProjectCategory('');
                 // Refresh projects list
                 const refreshResponse = await fetch('/api/admin/projects');
                 const refreshData = await refreshResponse.json();
@@ -201,46 +192,21 @@ export default function AdminProjectsPage() {
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Project Title */}
-                        <div>
-                            <label htmlFor="projectTitle" className="block text-sm font-semibold text-gray-700 mb-2">
-                                Project Title <span className="text-red-500">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                id="projectTitle"
-                                value={projectTitle}
-                                onChange={(e) => setProjectTitle(e.target.value)}
-                                placeholder="Enter project title"
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
-                                disabled={isSubmittingProject}
-                                maxLength={100}
-                            />
-                        </div>
-
-                        {/* Project Category */}
-                        <div>
-                            <label htmlFor="projectCategory" className="block text-sm font-semibold text-gray-700 mb-2">
-                                Project Category <span className="text-red-500">*</span>
-                            </label>
-                            <select
-                                id="projectCategory"
-                                value={projectCategory}
-                                onChange={(e) => setProjectCategory(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
-                                disabled={isSubmittingProject}
-                            >
-                                <option value="">Select a category</option>
-                                <option value="AI/ML">AI/ML</option>
-                                <option value="Software">Software</option>
-                                <option value="Web">Web</option>
-                                <option value="Mobile">Mobile</option>
-                                <option value="Data Science">Data Science</option>
-                                <option value="DevOps">DevOps</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
+                    {/* Project Title */}
+                    <div>
+                        <label htmlFor="projectTitle" className="block text-sm font-semibold text-gray-700 mb-2">
+                            Project Title <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="projectTitle"
+                            value={projectTitle}
+                            onChange={(e) => setProjectTitle(e.target.value)}
+                            placeholder="Enter project title"
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
+                            disabled={isSubmittingProject}
+                            maxLength={100}
+                        />
                     </div>
 
                     {/* Submit Button */}
@@ -331,9 +297,6 @@ export default function AdminProjectsPage() {
                                                 Project Title
                                             </th>
                                             <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                Category
-                                            </th>
-                                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                                                 Created Date
                                             </th>
                                         </tr>
@@ -350,11 +313,6 @@ export default function AdminProjectsPage() {
                                                     <div className="text-sm font-semibold text-gray-900">
                                                         {project.title}
                                                     </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                        {project.category}
-                                                    </span>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                                                     {new Date(project.createdAt).toLocaleDateString('en-US', {

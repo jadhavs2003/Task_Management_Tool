@@ -66,26 +66,14 @@ export async function POST(request: NextRequest) {
 
         // Parse request body
         const body = await request.json();
-        const { title, category } = body;
+        const { title } = body;
 
         // Validate required fields
-        if (!title || !category) {
+        if (!title) {
             return NextResponse.json(
                 {
                     success: false,
-                    message: 'Title and category are required',
-                },
-                { status: 400 }
-            );
-        }
-
-        // Validate category
-        const validCategories = ['AI/ML', 'Software', 'Web', 'Mobile', 'Data Science', 'DevOps', 'Other'];
-        if (!validCategories.includes(category)) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: 'Invalid category',
+                    message: 'Title is required',
                 },
                 { status: 400 }
             );
@@ -97,7 +85,6 @@ export async function POST(request: NextRequest) {
         // Create new project
         const newProject = await Project.create({
             title: title.trim(),
-            category,
         });
 
         return NextResponse.json(

@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { connectDB } from '@/lib/database';
 import Task from '@/models/Task';
 import User from '@/models/User';
+import { Project } from '@/models';
 
 export async function POST(req: NextRequest) {
     try {
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
             startDate,
             endDate,
             status,
+            projectId,
         } = body;
 
         // Validate required fields
@@ -53,6 +55,17 @@ export async function POST(req: NextRequest) {
             );
         }
 
+        // Validate project if provided
+        if (projectId) {
+            const project = await Project.findById(projectId);
+            if (!project) {
+                return NextResponse.json(
+                    { success: false, message: 'Project not found' },
+                    { status: 404 }
+                );
+            }
+        }
+
         // Create task assigned to employee
         // Note: Since admin doesn't have a MongoDB ObjectId (uses 'admin-001'),
         // we use the employee's ID as createdBy to avoid ObjectId casting errors.
@@ -65,6 +78,7 @@ export async function POST(req: NextRequest) {
             startDate: new Date(startDate),
             endDate: endDate ? new Date(endDate) : undefined,
             status: status || 'Pending',
+            projectId: projectId || undefined,
             createdBy: employeeId, // Using employee ID to avoid ObjectId casting error
             assignedTo: employeeId, // Employee to whom task is assigned
         });

@@ -9,6 +9,7 @@ export interface ITask extends Document {
     endDate?: Date;
     status: 'Pending' | 'In Progress' | 'Completed' | 'Blocked';
     incompleteReason?: string;
+    projectId?: mongoose.Types.ObjectId; // Optional: Associated project
     createdBy: mongoose.Types.ObjectId;
     assignedTo?: mongoose.Types.ObjectId; // Optional: Task assigned to an employee by admin
     createdAt: Date;
@@ -53,6 +54,11 @@ const TaskSchema = new Schema<ITask>(
         incompleteReason: {
             type: String,
             trim: true,
+        },
+        projectId: {
+            type: Schema.Types.ObjectId,
+            ref: 'Project',
+            required: false,
         },
         createdBy: {
             type: Schema.Types.ObjectId,
