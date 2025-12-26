@@ -14,6 +14,10 @@ interface Task {
     endDate?: string;
     status: string;
     incompleteReason?: string;
+    projectId?: {
+        _id: string;
+        title: string;
+    };
     createdBy?: {
         firstName: string;
         lastName: string;
@@ -76,6 +80,14 @@ function TaskCard({ task }: { task: Task }) {
                             <span className="text-xs bg-white text-gray-600 border-2 border-gray-200 px-3 py-1.5 rounded-full font-medium hover:border-gray-300 transition-colors">
                                 {task.category}
                             </span>
+                            {task.projectId && (
+                                <span className="text-xs bg-gradient-to-r from-blue-50 to-indigo-100 text-blue-700 border-2 border-blue-200 px-3 py-1.5 rounded-full font-medium hover:border-blue-300 transition-colors">
+                                    <svg className="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                                    </svg>
+                                    Project: {task.projectId.title}
+                                </span>
+                            )}
                         </div>
 
                         {/* Title */}

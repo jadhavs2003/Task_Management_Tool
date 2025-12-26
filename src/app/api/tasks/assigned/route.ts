@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
         // Fetch tasks assigned to the logged-in employee
         const tasks = await Task.find({ assignedTo: user.userId })
             .populate('createdBy', 'firstName lastName email')
+            .populate('projectId', 'title')
             .sort({ startDate: -1 })
             .exec();
 

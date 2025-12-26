@@ -6,17 +6,19 @@ import { ApiResponse } from '@/types';
 
 /**
  * GET /api/admin/assigned-employees
- * Get employees assigned to the current admin (admin only)
- * Fetches all employees where the admin's userId is in their managerIds array
+ * Get employees assigned to the current admin or manager
+ * Fetches all employees where the user's userId is in their managerIds array
+ * Supports both admin and manager roles (managers are determined by hierarchy)
  */
 export async function GET(request: NextRequest) {
     try {
-        // Verify authentication and admin role
+        // Verify authentication
         const user = await requireAuth();
 
-        if (user.role !== 'admin') {
+        // Allow both admin and employee roles (employees can be managers via hierarchy)
+        if (user.role !== 'admin' && user.role !== 'employee') {
             return NextResponse.json<ApiResponse>(
-                { success: false, message: 'Admin access required' },
+                { success: false, message: 'Access denied' },
                 { status: 403 }
             );
         }
@@ -24,37 +26,49 @@ export async function GET(request: NextRequest) {
         // Connect to database
         await connectDB();
 
-        // Get the admin user from database to get the ObjectId
+        // Get the user from database to get the ObjectId
         // Try to find by _id first, then by email as fallback
-        let adminUser = null;
+        let dbUser = null;
         try {
             // Try to find by MongoDB ObjectId if userId is a valid ObjectId
-            adminUser = await User.findOne({ 
-                _id: user.userId,
-                role: 'admin'
+            dbUser = await User.findOne({ 
+                _id: user.userId
             });
         } catch (error) {
             // If userId is not a valid ObjectId, try finding by email
         }
 
-        if (!adminUser) {
-            adminUser = await User.findOne({ 
-                email: user.email,
-                role: 'admin'
+        if (!dbUser) {
+            dbUser = await User.findOne({ 
+                email: user.email
             });
         }
 
-        if (!adminUser) {
+        if (!dbUser) {
             return NextResponse.json<ApiResponse>(
-                { success: false, message: 'Admin user not found' },
+                { success: false, message: 'User not found' },
                 { status: 404 }
             );
         }
 
-        // Find all employees where the admin's ID is in their managerIds array
+        // For non-admin users, verify they are actually a manager (have subordinates)
+        if (user.role !== 'admin') {
+            const subordinateCount = await User.countDocuments({
+                managerIds: { $in: [dbUser._id] }
+            });
+
+            if (subordinateCount === 0) {
+                return NextResponse.json<ApiResponse>(
+                    { success: false, message: 'You are not a manager. No employees assigned to you.' },
+                    { status: 403 }
+                );
+            }
+        }
+
+        // Find all employees where the user's ID is in their managerIds array
         const employees = await User.find({
             role: 'employee',
-            managerIds: { $in: [adminUser._id] }
+            managerIds: { $in: [dbUser._id] }
         })
             .select('firstName middleName lastName email mobileNumber isActive createdAt updatedAt')
             .sort({ createdAt: -1 }) // Sort by newest first

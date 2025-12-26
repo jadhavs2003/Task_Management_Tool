@@ -9,11 +9,11 @@ export async function POST(req: NextRequest) {
     try {
         await connectDB();
 
-        // Verify authentication and admin role
+        // Verify authentication - allow both admin and employee (managers)
         const user = await getCurrentUser();
-        if (!user || user.role !== 'admin') {
+        if (!user || (user.role !== 'admin' && user.role !== 'employee')) {
             return NextResponse.json(
-                { success: false, message: 'Unauthorized. Admin access required.' },
+                { success: false, message: 'Unauthorized. Access denied.' },
                 { status: 403 }
             );
         }
@@ -55,58 +55,54 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        // Get the current admin user from database to verify assignment
-        let adminUser = null;
+        // Get the current user from database to verify assignment
+        let dbUser = null;
         try {
-            adminUser = await User.findOne({ 
-                _id: user.userId,
-                role: 'admin'
+            dbUser = await User.findOne({ 
+                _id: user.userId
             });
         } catch (error) {
             // If userId is not a valid ObjectId, try finding by email
         }
 
-        if (!adminUser) {
-            adminUser = await User.findOne({ 
-                email: user.email,
-                role: 'admin'
+        if (!dbUser) {
+            dbUser = await User.findOne({ 
+                email: user.email
             });
         }
 
-        if (!adminUser) {
+        if (!dbUser) {
             return NextResponse.json(
-                { success: false, message: 'Admin user not found' },
+                { success: false, message: 'User not found' },
                 { status: 404 }
             );
         }
 
-        // Verify that the employee is either:
-        // 1. Directly assigned to the current admin, OR
-        // 2. Under a team manager (non-admin manager)
-        const isAssignedToCurrentAdmin = employee.managerIds && 
+        // For non-admin users, verify they are actually a manager (have subordinates)
+        if (user.role !== 'admin') {
+            const subordinateCount = await User.countDocuments({
+                managerIds: { $in: [dbUser._id] }
+            });
+
+            if (subordinateCount === 0) {
+                return NextResponse.json(
+                    { success: false, message: 'Unauthorized. You are not a manager.' },
+                    { status: 403 }
+                );
+            }
+        }
+
+        // Verify that the employee is directly assigned to the current user (admin or manager)
+        const isAssignedToCurrentUser = employee.managerIds && 
             employee.managerIds.some((managerId: any) => 
-                managerId.toString() === adminUser!._id.toString()
+                managerId.toString() === dbUser!._id.toString()
             );
 
-        const isUnderTeamManager = async (empId: string): Promise<boolean> => {
-            const emp = await User.findById(empId);
-            if (!emp || !emp.managerIds || emp.managerIds.length === 0) return false;
-
-            // Check if any of the employee's managers are not admins (team managers)
-            for (const managerId of emp.managerIds) {
-                const manager = await User.findById(managerId);
-                if (manager && manager.role !== 'admin') {
-                    return true;
-                }
-            }
-
-            return false;
-        };
-
-        // Allow if employee is assigned to current admin OR under a team manager
-        if (!isAssignedToCurrentAdmin && !(await isUnderTeamManager(employeeId))) {
+        // For managers: only allow assigning to their direct subordinates
+        // For admins: allow assigning to their direct subordinates
+        if (!isAssignedToCurrentUser) {
             return NextResponse.json(
-                { success: false, message: 'You can only assign tasks to employees assigned to you or under team managers' },
+                { success: false, message: 'You can only assign tasks to employees directly assigned to you' },
                 { status: 403 }
             );
         }
@@ -123,7 +119,7 @@ export async function POST(req: NextRequest) {
         }
 
         // Create task assigned to employee
-        // Use admin's ID as createdBy since admin is creating the task
+        // Use current user's ID as createdBy (admin or manager)
         const newTask = await Task.create({
             title,
             description,
@@ -133,7 +129,7 @@ export async function POST(req: NextRequest) {
             endDate: endDate ? new Date(endDate) : undefined,
             status: status || 'Pending',
             projectId: projectId || undefined,
-            createdBy: adminUser._id, // Admin who created the task
+            createdBy: dbUser._id, // User (admin or manager) who created the task
             assignedTo: employeeId, // Employee to whom task is assigned
         });
 
@@ -143,7 +139,7 @@ export async function POST(req: NextRequest) {
                 message: 'Task assigned successfully',
                 taskId: newTask._id,
                 assignedTo: employee.firstName + ' ' + employee.lastName,
-                note: 'Task assigned by admin'
+                note: user.role === 'admin' ? 'Task assigned by admin' : 'Task assigned by manager'
             },
             { status: 201 }
         );

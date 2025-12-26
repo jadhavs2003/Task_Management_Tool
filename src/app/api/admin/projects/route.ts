@@ -9,12 +9,12 @@ import { requireAuth } from '@/lib/auth';
  */
 export async function GET(request: NextRequest) {
     try {
-        // Verify authentication and admin role
+        // Verify authentication - allow both admin and employee (managers need to see projects for task assignment)
         const user = await requireAuth();
 
-        if (user.role !== 'admin') {
+        if (user.role !== 'admin' && user.role !== 'employee') {
             return NextResponse.json(
-                { success: false, message: 'Admin access required' },
+                { success: false, message: 'Access denied' },
                 { status: 403 }
             );
         }
