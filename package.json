@@ -6,7 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed:admin": "node scripts/seed-admin.js",
+    "seed:admin:ts": "ts-node --project scripts/tsconfig.json scripts/seed-admin.ts",
+    "verify:admin": "node scripts/verify-admin.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -29,6 +32,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.4",
     "tailwindcss": "^4",
+    "ts-node": "^10.9.2",
     "typescript": "^5"
   }
 }

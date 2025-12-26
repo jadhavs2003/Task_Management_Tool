@@ -14,10 +14,6 @@ export const env = {
 
     // App
     NODE_ENV: process.env.NODE_ENV || 'development',
-
-    // Admin credentials
-    ADMIN_EMAIL: 'admin@gmail.com',
-    ADMIN_PASSWORD: 'admin@2025',
 } as const;
 
 // App constants

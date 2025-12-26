@@ -23,54 +23,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Check if admin login
-        if (email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase()) {
-            if (password === env.ADMIN_PASSWORD) {
-                // Generate JWT token for admin
-                const token = generateToken({
-                    userId: 'admin-001',
-                    email: env.ADMIN_EMAIL,
-                    role: 'admin',
-                    firstName: 'Admin',
-                    lastName: 'User',
-                });
-
-                // Create response with cookie
-                const response = NextResponse.json<AuthResponse>(
-                    {
-                        success: true,
-                        message: 'Admin login successful',
-                        user: {
-                            userId: 'admin-001',
-                            email: env.ADMIN_EMAIL,
-                            role: 'admin',
-                            firstName: 'Admin',
-                            lastName: 'User',
-                        },
-                        redirectTo: APP_CONFIG.routes.dashboard.admin,
-                    },
-                    { status: 200 }
-                );
-
-                // Set cookie in response
-                response.cookies.set(APP_CONFIG.cookie.name, token, {
-                    httpOnly: APP_CONFIG.cookie.httpOnly,
-                    secure: env.NODE_ENV === 'production',
-                    sameSite: APP_CONFIG.cookie.sameSite,
-                    maxAge: APP_CONFIG.cookie.maxAge,
-                    path: APP_CONFIG.cookie.path,
-                });
-
-                return response;
-            } else {
-                return NextResponse.json<AuthResponse>(
-                    { success: false, message: 'Invalid admin credentials' },
-                    { status: 401 }
-                );
-            }
-        }
-
-        // Employee login - check database
+        // Connect to database
         await connectDB();
 
         // Find user by email and include password field
@@ -80,14 +33,6 @@ export async function POST(request: NextRequest) {
             return NextResponse.json<AuthResponse>(
                 { success: false, message: 'Invalid email or password' },
                 { status: 401 }
-            );
-        }
-
-        // Check if user is an employee
-        if (user.role !== 'employee') {
-            return NextResponse.json<AuthResponse>(
-                { success: false, message: 'Access denied. Employee credentials required.' },
-                { status: 403 }
             );
         }
 
@@ -109,7 +54,12 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Generate JWT token for employee
+        // Determine redirect path based on role
+        const redirectTo = user.role === 'admin'
+            ? APP_CONFIG.routes.dashboard.admin
+            : APP_CONFIG.routes.dashboard.employee;
+
+        // Generate JWT token
         const token = generateToken({
             userId: (user._id as any).toString(),
             email: user.email,
@@ -130,7 +80,7 @@ export async function POST(request: NextRequest) {
                     firstName: user.firstName,
                     lastName: user.lastName,
                 },
-                redirectTo: APP_CONFIG.routes.dashboard.employee,
+                redirectTo,
             },
             { status: 200 }
         );
