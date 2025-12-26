@@ -55,6 +55,62 @@ export async function POST(req: NextRequest) {
             );
         }
 
+        // Get the current admin user from database to verify assignment
+        let adminUser = null;
+        try {
+            adminUser = await User.findOne({ 
+                _id: user.userId,
+                role: 'admin'
+            });
+        } catch (error) {
+            // If userId is not a valid ObjectId, try finding by email
+        }
+
+        if (!adminUser) {
+            adminUser = await User.findOne({ 
+                email: user.email,
+                role: 'admin'
+            });
+        }
+
+        if (!adminUser) {
+            return NextResponse.json(
+                { success: false, message: 'Admin user not found' },
+                { status: 404 }
+            );
+        }
+
+        // Verify that the employee is either:
+        // 1. Directly assigned to the current admin, OR
+        // 2. Under a team manager (non-admin manager)
+        const isAssignedToCurrentAdmin = employee.managerIds && 
+            employee.managerIds.some((managerId: any) => 
+                managerId.toString() === adminUser!._id.toString()
+            );
+
+        const isUnderTeamManager = async (empId: string): Promise<boolean> => {
+            const emp = await User.findById(empId);
+            if (!emp || !emp.managerIds || emp.managerIds.length === 0) return false;
+
+            // Check if any of the employee's managers are not admins (team managers)
+            for (const managerId of emp.managerIds) {
+                const manager = await User.findById(managerId);
+                if (manager && manager.role !== 'admin') {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        // Allow if employee is assigned to current admin OR under a team manager
+        if (!isAssignedToCurrentAdmin && !(await isUnderTeamManager(employeeId))) {
+            return NextResponse.json(
+                { success: false, message: 'You can only assign tasks to employees assigned to you or under team managers' },
+                { status: 403 }
+            );
+        }
+
         // Validate project if provided
         if (projectId) {
             const project = await Project.findById(projectId);
@@ -67,9 +123,7 @@ export async function POST(req: NextRequest) {
         }
 
         // Create task assigned to employee
-        // Note: Since admin doesn't have a MongoDB ObjectId (uses 'admin-001'),
-        // we use the employee's ID as createdBy to avoid ObjectId casting errors.
-        // The assignedTo field indicates this is an admin-assigned task.
+        // Use admin's ID as createdBy since admin is creating the task
         const newTask = await Task.create({
             title,
             description,
@@ -79,7 +133,7 @@ export async function POST(req: NextRequest) {
             endDate: endDate ? new Date(endDate) : undefined,
             status: status || 'Pending',
             projectId: projectId || undefined,
-            createdBy: employeeId, // Using employee ID to avoid ObjectId casting error
+            createdBy: adminUser._id, // Admin who created the task
             assignedTo: employeeId, // Employee to whom task is assigned
         });
 

@@ -169,9 +169,7 @@ export default function AdminHierarchyPage() {
         }
     };
 
-    const handleRemoveManager = async (managerIdToRemove: string) => {
-        if (!selectedUserId) return;
-
+    const handleRemoveManager = async (userId: string, managerIdToRemove: string) => {
         setIsSubmitting(true);
         setFormStatus(null);
 
@@ -180,7 +178,7 @@ export default function AdminHierarchyPage() {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    userId: selectedUserId,
+                    userId,
                     managerId: managerIdToRemove,
                     action: 'remove',
                 }),
@@ -231,6 +229,7 @@ export default function AdminHierarchyPage() {
             setIsSubmitting(false);
         }
     };
+
 
     // Grouping users by manager for the Flat UI display (users appear under all their managers)
     const managerGroups = useMemo(() => {
@@ -307,7 +306,7 @@ export default function AdminHierarchyPage() {
                                                     <div key={managerId} className="flex items-center justify-between p-2 bg-gray-50 rounded border border-gray-200">
                                                         <span className="text-sm text-gray-700">{manager.firstName} {manager.lastName}</span>
                                                         <button
-                                                            onClick={() => handleRemoveManager(managerId)}
+                                                            onClick={() => handleRemoveManager(selectedUserId, managerId)}
                                                             disabled={isSubmitting}
                                                             className="text-xs text-red-600 hover:text-red-800 disabled:opacity-50"
                                                         >
@@ -413,12 +412,21 @@ export default function AdminHierarchyPage() {
                                                         <p className="font-medium text-gray-900">{member.firstName} {member.lastName}</p>
                                                         <p className="text-xs text-gray-500">{member.position || 'No Title'} • {member.department || 'No Dept'}</p>
                                                     </div>
-                                                    <button 
-                                                        onClick={() => handleUserChange(member._id)}
-                                                        className="text-xs text-blue-600 hover:underline"
-                                                    >
-                                                        Reassign
-                                                    </button>
+                                                    <div className="flex gap-2">
+                                                        <button
+                                                            onClick={() => handleUserChange(member._id)}
+                                                            className="text-xs text-blue-600 hover:underline"
+                                                        >
+                                                            Update
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleRemoveManager(member._id, managerId)}
+                                                            disabled={isSubmitting}
+                                                            className="text-xs text-red-600 hover:text-red-800 disabled:opacity-50"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             ))}
                                         </div>
@@ -434,7 +442,7 @@ export default function AdminHierarchyPage() {
                                         {managerGroups.unassigned.map(u => (
                                             <div key={u._id} className="p-3 bg-gray-50 rounded border border-gray-100 flex justify-between items-center">
                                                 <span className="text-sm font-medium">{u.firstName} {u.lastName}</span>
-                                                <button onClick={() => handleUserChange(u._id)} className="text-[10px] bg-white border px-2 py-1 rounded shadow-sm hover:bg-gray-100">Assign Manager</button>
+                                                <button onClick={() => handleUserChange(u._id)} className="text-[10px] bg-white border px-2 py-1 rounded shadow-sm hover:bg-gray-100">Update</button>
                                             </div>
                                         ))}
                                     </div>

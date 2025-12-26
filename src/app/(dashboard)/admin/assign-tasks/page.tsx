@@ -88,24 +88,29 @@ export default function AssignTasksPage() {
     }, [router]);
 
     useEffect(() => {
-        const fetchEmployees = async () => {
+        const fetchAssignedEmployees = async () => {
             setEmployeesLoading(true);
             try {
-                const response = await fetch('/api/admin/employees');
+                const response = await fetch('/api/admin/assigned-employees');
                 const data = await response.json();
 
                 if (data.success) {
+                    // Use the employees directly from the API response
                     setEmployees(data.data.employees || []);
+                } else {
+                    console.error('Error fetching assigned employees:', data.message);
+                    setEmployees([]);
                 }
             } catch (error) {
-                console.error('Error fetching employees:', error);
+                console.error('Error fetching assigned employees:', error);
+                setEmployees([]);
             } finally {
                 setEmployeesLoading(false);
             }
         };
 
         if (user) {
-            fetchEmployees();
+            fetchAssignedEmployees();
         }
     }, [user]);
 
@@ -203,7 +208,7 @@ export default function AssignTasksPage() {
                     Assign Tasks to Employees
                 </h1>
                 <p className="text-gray-600 mt-2">
-                    Select an employee and create a task to assign to them
+                    Select an employee assigned to you and create a task to assign to them
                 </p>
             </div>
 
@@ -237,7 +242,11 @@ export default function AssignTasksPage() {
                             Select Employee <span className="text-red-500">*</span>
                         </label>
                         {employeesLoading ? (
-                            <div className="text-gray-500 text-sm">Loading employees...</div>
+                            <div className="text-gray-500 text-sm">Loading assigned employees...</div>
+                        ) : employees.length === 0 ? (
+                            <div className="text-gray-500 text-sm italic">
+                                No employees assigned to you. Please assign employees to your role in the hierarchy page.
+                            </div>
                         ) : (
                             <select
                                 id="employeeId"
