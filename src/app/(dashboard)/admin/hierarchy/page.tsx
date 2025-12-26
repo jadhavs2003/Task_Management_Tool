@@ -18,7 +18,8 @@ interface HierarchyUser {
     lastName: string;
     email: string;
     role: string;
-    managerId: string | null;
+    managerIds: string[];
+    managersInfo?: { firstName: string; middleName?: string; lastName: string; email: string }[];
     department?: string;
     position?: string;
     isActive: boolean;
@@ -43,7 +44,7 @@ export default function AdminHierarchyPage() {
 
     // Form State
     const [selectedUserId, setSelectedUserId] = useState<string>('');
-    const [selectedManagerId, setSelectedManagerId] = useState<string>('');
+    const [selectedManagerIds, setSelectedManagerIds] = useState<string[]>([]);
     const [selectedDepartment, setSelectedDepartment] = useState<string>('');
     const [selectedPosition, setSelectedPosition] = useState<string>('');
     const [formStatus, setFormStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
@@ -90,7 +91,7 @@ export default function AdminHierarchyPage() {
 
     // Helper: Recursively find all subordinate IDs to prevent circular assignment
     const getSubordinateIds = (userId: string, users: HierarchyUser[]): string[] => {
-        const directSubordinates = users.filter(u => u.managerId === userId);
+        const directSubordinates = users.filter(u => u.managerIds.includes(userId));
         let ids = directSubordinates.map(u => u._id);
         directSubordinates.forEach(sub => {
             ids = [...ids, ...getSubordinateIds(sub._id, users)];
@@ -108,7 +109,7 @@ export default function AdminHierarchyPage() {
     const handleUserChange = (userId: string) => {
         const target = allUsers.find(u => u._id === userId);
         setSelectedUserId(userId);
-        setSelectedManagerId(target?.managerId || '');
+        setSelectedManagerIds(target?.managerIds || []);
         setSelectedDepartment(target?.department || '');
         setSelectedPosition(target?.position || '');
         setFormStatus(null);
@@ -127,7 +128,7 @@ export default function AdminHierarchyPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     userId: selectedUserId,
-                    managerId: selectedManagerId || null,
+                    managerIds: selectedManagerIds,
                     department: selectedDepartment,
                     position: selectedPosition,
                 }),
@@ -139,7 +140,7 @@ export default function AdminHierarchyPage() {
                 fetchData();
                 // Reset form
                 setSelectedUserId('');
-                setSelectedManagerId('');
+                setSelectedManagerIds([]);
             } else {
                 setFormStatus({ type: 'error', msg: data.message || 'Update failed' });
             }
@@ -156,9 +157,11 @@ export default function AdminHierarchyPage() {
         const unassigned: HierarchyUser[] = [];
 
         allUsers.forEach(u => {
-            if (u.managerId) {
-                if (!groups[u.managerId]) groups[u.managerId] = [];
-                groups[u.managerId].push(u);
+            if (u.managerIds.length > 0) {
+                u.managerIds.forEach(managerId => {
+                    if (!groups[managerId]) groups[managerId] = [];
+                    groups[managerId].push(u);
+                });
             } else {
                 unassigned.push(u);
             }
@@ -209,14 +212,17 @@ export default function AdminHierarchyPage() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Reports To (Manager)</label>
-                                <select 
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Reports To (Managers)</label>
+                                <select
+                                    multiple
                                     className="w-full p-2 border rounded-md bg-gray-50"
-                                    value={selectedManagerId}
-                                    onChange={(e) => setSelectedManagerId(e.target.value)}
+                                    value={selectedManagerIds}
+                                    onChange={(e) => {
+                                        const values = Array.from(e.target.selectedOptions, option => option.value);
+                                        setSelectedManagerIds(values);
+                                    }}
                                     disabled={!selectedUserId}
                                 >
-                                    <option value="">No Manager (Top Level)</option>
                                     {availableManagers.map(u => (
                                         <option key={u._id} value={u._id}>{u.firstName} {u.lastName}</option>
                                     ))}

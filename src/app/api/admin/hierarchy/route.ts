@@ -21,8 +21,8 @@ export async function GET(request: NextRequest) {
 
         // Fetch all users with their manager information
         const users = await User.find()
-            .select('firstName middleName lastName email role managerId department position isActive')
-            .populate('managerId', 'firstName middleName lastName email')
+            .select('firstName middleName lastName email role managerIds department position isActive')
+            .populate('managerIds', 'firstName middleName lastName email')
             .sort({ createdAt: -1 })
             .lean();
 
@@ -35,38 +35,36 @@ export async function GET(request: NextRequest) {
             userMap.set(u._id.toString(), {
                 ...u,
                 _id: u._id.toString(),
-                managerId: u.managerId?._id?.toString() || null,
-                managerInfo: u.managerId ? {
-                    firstName: u.managerId.firstName,
-                    middleName: u.managerId.middleName,
-                    lastName: u.managerId.lastName,
-                    email: u.managerId.email,
-                } : null,
-                subordinates: []
+                managerIds: u.managerIds?.map((m: any) => m._id?.toString()) || [],
+                managersInfo: u.managerIds ? u.managerIds.map((m: any) => ({
+                    firstName: m.firstName,
+                    middleName: m.middleName,
+                    lastName: m.lastName,
+                    email: m.email,
+                })) : [],
+                subordinates: [] // Keep for compatibility, but may not be used
             });
         });
 
-        // Second pass: build the tree
+        // Since many-to-many, don't build tree, just collect all users
+        // Top-level are those with no managers
         userMap.forEach((user: any) => {
-            if (user.managerId && userMap.has(user.managerId)) {
-                // Add to manager's subordinates
-                userMap.get(user.managerId).subordinates.push(user);
-            } else {
-                // Top-level user (no manager or manager not found)
+            if (user.managerIds.length === 0) {
                 hierarchy.push(user);
             }
         });
 
         // Get statistics
+        const managerSet = new Set<string>();
+        users.forEach((u: any) => {
+            (u.managerIds || []).forEach((m: any) => managerSet.add(m._id?.toString()));
+        });
         const stats = {
             totalUsers: users.length,
             admins: users.filter((u: any) => u.role === 'admin').length,
-            managers: users.filter((u: any) => {
-                const userId = u._id.toString();
-                return userMap.get(userId)?.subordinates.length > 0;
-            }).length,
+            managers: managerSet.size,
             employees: users.filter((u: any) => u.role === 'employee').length,
-            unassigned: users.filter((u: any) => !u.managerId && u.role !== 'admin').length,
+            unassigned: users.filter((u: any) => (u.managerIds?.length || 0) === 0 && u.role !== 'admin').length,
         };
 
         return NextResponse.json({
@@ -106,7 +104,7 @@ export async function PUT(request: NextRequest) {
 
         // Parse request body
         const body = await request.json();
-        const { userId, managerId, department, position } = body;
+        const { userId, managerIds, department, position } = body;
 
         // Validate required fields
         if (!userId) {
@@ -135,21 +133,21 @@ export async function PUT(request: NextRequest) {
         }
 
         // Prevent circular hierarchy
-        if (managerId) {
-            // Check if managerId is valid
-            const manager = await User.findById(managerId);
-            if (!manager) {
+        if (managerIds && managerIds.length > 0) {
+            // Check if all managerIds are valid
+            const managers = await User.find({ _id: { $in: managerIds } });
+            if (managers.length !== managerIds.length) {
                 return NextResponse.json(
                     {
                         success: false,
-                        message: 'Manager not found'
+                        message: 'One or more managers not found'
                     },
                     { status: 404 }
                 );
             }
 
             // Check if user is trying to assign themselves as their own manager
-            if (userId === managerId) {
+            if (managerIds.includes(userId)) {
                 return NextResponse.json(
                     {
                         success: false,
@@ -159,10 +157,30 @@ export async function PUT(request: NextRequest) {
                 );
             }
 
-            // Check for circular reference (if manager has this user as their manager up the chain)
-            let currentManager: any = manager;
-            while (currentManager && currentManager.managerId) {
-                if (currentManager.managerId.toString() === userId) {
+            // Check for circular reference
+            // Get all users to check chains
+            const allUsers = await User.find().select('managerIds').lean();
+            const userManagerMap = new Map<string, string[]>();
+            allUsers.forEach((u: any) => {
+                userManagerMap.set(u._id.toString(), u.managerIds?.map((m: any) => m.toString()) || []);
+            });
+
+            // Function to get all ancestors
+            const getAncestors = (id: string, visited = new Set<string>()): string[] => {
+                if (visited.has(id)) return [];
+                visited.add(id);
+                const managers = userManagerMap.get(id) || [];
+                let ancestors: string[] = [];
+                managers.forEach(m => {
+                    ancestors.push(m, ...getAncestors(m, visited));
+                });
+                return ancestors;
+            };
+
+            // Check if any manager has userId in their ancestors
+            for (const mId of managerIds) {
+                const ancestors = getAncestors(mId);
+                if (ancestors.includes(userId)) {
                     return NextResponse.json(
                         {
                             success: false,
@@ -171,15 +189,12 @@ export async function PUT(request: NextRequest) {
                         { status: 400 }
                     );
                 }
-                const nextManager = await User.findById(currentManager.managerId);
-                if (!nextManager) break;
-                currentManager = nextManager;
             }
         }
 
         // Update user hierarchy
-        if (managerId !== undefined) {
-            targetUser.managerId = managerId || null;
+        if (managerIds !== undefined) {
+            targetUser.managerIds = managerIds || [];
         }
         if (department !== undefined) {
             targetUser.department = department;
@@ -193,8 +208,8 @@ export async function PUT(request: NextRequest) {
 
         // Fetch updated user with manager info
         const updatedUser = await User.findById(userId)
-            .select('firstName middleName lastName email role managerId department position isActive')
-            .populate('managerId', 'firstName middleName lastName email')
+            .select('firstName middleName lastName email role managerIds department position isActive')
+            .populate('managerIds', 'firstName middleName lastName email')
             .lean();
 
         return NextResponse.json({
@@ -232,7 +247,7 @@ export async function POST(request: NextRequest) {
 
         // Parse request body
         const body = await request.json();
-        const { userIds, managerId, department } = body;
+        const { userIds, managerIds, department } = body;
 
         // Validate required fields
         if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
@@ -248,14 +263,14 @@ export async function POST(request: NextRequest) {
         // Connect to database
         await connectDB();
 
-        // Verify manager exists if provided
-        if (managerId) {
-            const manager = await User.findById(managerId);
-            if (!manager) {
+        // Verify managers exist if provided
+        if (managerIds && managerIds.length > 0) {
+            const managers = await User.find({ _id: { $in: managerIds } });
+            if (managers.length !== managerIds.length) {
                 return NextResponse.json(
                     {
                         success: false,
-                        message: 'Manager not found'
+                        message: 'One or more managers not found'
                     },
                     { status: 404 }
                 );
@@ -264,8 +279,8 @@ export async function POST(request: NextRequest) {
 
         // Update all users
         const updateData: any = {};
-        if (managerId !== undefined) {
-            updateData.managerId = managerId || null;
+        if (managerIds !== undefined) {
+            updateData.managerIds = managerIds || [];
         }
         if (department !== undefined) {
             updateData.department = department;
