@@ -18,7 +18,14 @@ interface HierarchyUser {
     lastName: string;
     email: string;
     role: string;
-    managerId: string | null;
+    managerIds?: string[];
+    managerInfos?: Array<{
+        _id: string;
+        firstName: string;
+        middleName?: string;
+        lastName: string;
+        email: string;
+    }>;
     department?: string;
     position?: string;
     isActive: boolean;
@@ -44,6 +51,7 @@ export default function AdminHierarchyPage() {
     // Form State
     const [selectedUserId, setSelectedUserId] = useState<string>('');
     const [selectedManagerId, setSelectedManagerId] = useState<string>('');
+    const [currentManagerIds, setCurrentManagerIds] = useState<string[]>([]);
     const [selectedDepartment, setSelectedDepartment] = useState<string>('');
     const [selectedPosition, setSelectedPosition] = useState<string>('');
     const [formStatus, setFormStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
@@ -88,9 +96,22 @@ export default function AdminHierarchyPage() {
         if (user) fetchData();
     }, [user]);
 
+    // Sync currentManagerIds when selectedUserId or allUsers changes
+    useEffect(() => {
+        if (selectedUserId) {
+            const target = allUsers.find(u => u._id === selectedUserId);
+            if (target) {
+                setCurrentManagerIds(target.managerIds || []);
+            }
+        }
+    }, [selectedUserId, allUsers]);
+
     // Helper: Recursively find all subordinate IDs to prevent circular assignment
     const getSubordinateIds = (userId: string, users: HierarchyUser[]): string[] => {
-        const directSubordinates = users.filter(u => u.managerId === userId);
+        const directSubordinates = users.filter(u => {
+            const managerIds = u.managerIds || [];
+            return managerIds.includes(userId);
+        });
         let ids = directSubordinates.map(u => u._id);
         directSubordinates.forEach(sub => {
             ids = [...ids, ...getSubordinateIds(sub._id, users)];
@@ -107,14 +128,79 @@ export default function AdminHierarchyPage() {
 
     const handleUserChange = (userId: string) => {
         const target = allUsers.find(u => u._id === userId);
+        const managerIds = target?.managerIds || [];
         setSelectedUserId(userId);
-        setSelectedManagerId(target?.managerId || '');
+        setSelectedManagerId('');
+        setCurrentManagerIds(managerIds);
         setSelectedDepartment(target?.department || '');
         setSelectedPosition(target?.position || '');
         setFormStatus(null);
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleAddManager = async () => {
+        if (!selectedUserId || !selectedManagerId) return;
+
+        setIsSubmitting(true);
+        setFormStatus(null);
+
+        try {
+            const response = await fetch('/api/admin/hierarchy', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: selectedUserId,
+                    managerId: selectedManagerId,
+                    action: 'add',
+                }),
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                setFormStatus({ type: 'success', msg: 'Manager added successfully!' });
+                await fetchData();
+                setSelectedManagerId('');
+            } else {
+                setFormStatus({ type: 'error', msg: data.message || 'Failed to add manager' });
+            }
+        } catch (error) {
+            setFormStatus({ type: 'error', msg: 'A connection error occurred.' });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleRemoveManager = async (managerIdToRemove: string) => {
+        if (!selectedUserId) return;
+
+        setIsSubmitting(true);
+        setFormStatus(null);
+
+        try {
+            const response = await fetch('/api/admin/hierarchy', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: selectedUserId,
+                    managerId: managerIdToRemove,
+                    action: 'remove',
+                }),
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                setFormStatus({ type: 'success', msg: 'Manager removed successfully!' });
+                await fetchData();
+            } else {
+                setFormStatus({ type: 'error', msg: data.message || 'Failed to remove manager' });
+            }
+        } catch (error) {
+            setFormStatus({ type: 'error', msg: 'A connection error occurred.' });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleUpdateDetails = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedUserId) return;
 
@@ -127,7 +213,6 @@ export default function AdminHierarchyPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     userId: selectedUserId,
-                    managerId: selectedManagerId || null,
                     department: selectedDepartment,
                     position: selectedPosition,
                 }),
@@ -135,11 +220,8 @@ export default function AdminHierarchyPage() {
 
             const data = await response.json();
             if (data.success) {
-                setFormStatus({ type: 'success', msg: 'Hierarchy updated successfully!' });
+                setFormStatus({ type: 'success', msg: 'Details updated successfully!' });
                 fetchData();
-                // Reset form
-                setSelectedUserId('');
-                setSelectedManagerId('');
             } else {
                 setFormStatus({ type: 'error', msg: data.message || 'Update failed' });
             }
@@ -150,15 +232,19 @@ export default function AdminHierarchyPage() {
         }
     };
 
-    // Grouping users by manager for the Flat UI display
+    // Grouping users by manager for the Flat UI display (users appear under all their managers)
     const managerGroups = useMemo(() => {
         const groups: Record<string, HierarchyUser[]> = {};
         const unassigned: HierarchyUser[] = [];
 
         allUsers.forEach(u => {
-            if (u.managerId) {
-                if (!groups[u.managerId]) groups[u.managerId] = [];
-                groups[u.managerId].push(u);
+            const managerIds = u.managerIds || [];
+            if (managerIds.length > 0) {
+                // Add user to each manager's group
+                managerIds.forEach(managerId => {
+                    if (!groups[managerId]) groups[managerId] = [];
+                    groups[managerId].push(u);
+                });
             } else {
                 unassigned.push(u);
             }
@@ -192,52 +278,115 @@ export default function AdminHierarchyPage() {
                 <div className="lg:col-span-1">
                     <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200 sticky top-4">
                         <h2 className="text-lg font-bold mb-4">Edit Assignment</h2>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Select Member</label>
-                                <select 
-                                    className="w-full p-2 border rounded-md"
-                                    value={selectedUserId}
-                                    onChange={(e) => handleUserChange(e.target.value)}
-                                    required
-                                >
-                                    <option value="">-- Choose User --</option>
-                                    {allUsers.map(u => (
-                                        <option key={u._id} value={u._id}>{u.firstName} {u.lastName}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Reports To (Manager)</label>
-                                <select 
-                                    className="w-full p-2 border rounded-md bg-gray-50"
-                                    value={selectedManagerId}
-                                    onChange={(e) => setSelectedManagerId(e.target.value)}
-                                    disabled={!selectedUserId}
-                                >
-                                    <option value="">No Manager (Top Level)</option>
-                                    {availableManagers.map(u => (
-                                        <option key={u._id} value={u._id}>{u.firstName} {u.lastName}</option>
-                                    ))}
-                                </select>
-                                {selectedUserId && <p className="text-[10px] text-gray-400 mt-1">* Subordinates hidden to prevent circular logic</p>}
-                            </div>
-
-                            <button 
-                                type="submit" 
-                                disabled={isSubmitting || !selectedUserId}
-                                className="w-full bg-green-600 text-white py-2 rounded-md font-bold hover:bg-green-700 disabled:opacity-50 transition-colors"
+                        
+                        {/* Select User */}
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Select Member</label>
+                            <select 
+                                className="w-full p-2 border rounded-md"
+                                value={selectedUserId}
+                                onChange={(e) => handleUserChange(e.target.value)}
                             >
-                                {isSubmitting ? 'Saving...' : 'Update Relationship'}
-                            </button>
+                                <option value="">-- Choose User --</option>
+                                {allUsers.map(u => (
+                                    <option key={u._id} value={u._id}>{u.firstName} {u.lastName}</option>
+                                ))}
+                            </select>
+                        </div>
 
-                            {formStatus && (
-                                <div className={`p-3 rounded text-sm ${formStatus.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-                                    {formStatus.msg}
+                        {selectedUserId && (
+                            <>
+                                {/* Current Managers */}
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Current Managers</label>
+                                    {currentManagerIds.length > 0 ? (
+                                        <div className="space-y-2">
+                                            {currentManagerIds.map(managerId => {
+                                                const manager = allUsers.find(u => u._id === managerId);
+                                                return manager ? (
+                                                    <div key={managerId} className="flex items-center justify-between p-2 bg-gray-50 rounded border border-gray-200">
+                                                        <span className="text-sm text-gray-700">{manager.firstName} {manager.lastName}</span>
+                                                        <button
+                                                            onClick={() => handleRemoveManager(managerId)}
+                                                            disabled={isSubmitting}
+                                                            className="text-xs text-red-600 hover:text-red-800 disabled:opacity-50"
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    </div>
+                                                ) : null;
+                                            })}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-gray-500 italic">No managers assigned</p>
+                                    )}
                                 </div>
-                            )}
-                        </form>
+
+                                {/* Add New Manager */}
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Add Manager</label>
+                                    <div className="flex gap-2">
+                                        <select 
+                                            className="flex-1 p-2 border rounded-md bg-gray-50"
+                                            value={selectedManagerId}
+                                            onChange={(e) => setSelectedManagerId(e.target.value)}
+                                            disabled={isSubmitting}
+                                        >
+                                            <option value="">-- Select Manager --</option>
+                                            {availableManagers.map(u => (
+                                                <option key={u._id} value={u._id}>{u.firstName} {u.lastName}</option>
+                                            ))}
+                                        </select>
+                                        <button
+                                            onClick={handleAddManager}
+                                            disabled={isSubmitting || !selectedManagerId}
+                                            className="px-4 py-2 bg-green-600 text-white rounded-md font-medium hover:bg-green-700 disabled:opacity-50 transition-colors"
+                                        >
+                                            Add
+                                        </button>
+                                    </div>
+                                    <p className="text-[10px] text-gray-400 mt-1">* Subordinates hidden to prevent circular logic</p>
+                                </div>
+
+                                {/* Department and Position */}
+                                <form onSubmit={handleUpdateDetails} className="space-y-4 mb-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Department</label>
+                                        <input
+                                            type="text"
+                                            className="w-full p-2 border rounded-md"
+                                            value={selectedDepartment}
+                                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                                            placeholder="Enter department"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Position</label>
+                                        <input
+                                            type="text"
+                                            className="w-full p-2 border rounded-md"
+                                            value={selectedPosition}
+                                            onChange={(e) => setSelectedPosition(e.target.value)}
+                                            placeholder="Enter position"
+                                        />
+                                    </div>
+                                    <button 
+                                        type="submit" 
+                                        disabled={isSubmitting}
+                                        className="w-full bg-blue-600 text-white py-2 rounded-md font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                                    >
+                                        {isSubmitting ? 'Saving...' : 'Update Details'}
+                                    </button>
+                                </form>
+
+                                {/* Status Messages */}
+                                {formStatus && (
+                                    <div className={`p-3 rounded text-sm ${formStatus.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                                        {formStatus.msg}
+                                    </div>
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
 

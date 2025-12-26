@@ -21,38 +21,53 @@ export async function GET(request: NextRequest) {
 
         // Fetch all users with their manager information
         const users = await User.find()
-            .select('firstName middleName lastName email role managerId department position isActive')
-            .populate('managerId', 'firstName middleName lastName email')
+            .select('firstName middleName lastName email role managerIds department position isActive')
+            .populate('managerIds', 'firstName middleName lastName email')
             .sort({ createdAt: -1 })
             .lean();
 
-        // Build hierarchy tree structure
+        // Build hierarchy structure supporting multiple managers
         const userMap = new Map();
         const hierarchy: any[] = [];
 
         // First pass: create a map of all users
         users.forEach((u: any) => {
+            const managerIds = Array.isArray(u.managerIds) 
+                ? u.managerIds.map((m: any) => m?._id?.toString() || m?.toString()).filter(Boolean)
+                : [];
+            
+            const managerInfos = Array.isArray(u.managerIds)
+                ? u.managerIds
+                    .filter((m: any) => m && typeof m === 'object')
+                    .map((m: any) => ({
+                        _id: m._id?.toString() || m.toString(),
+                        firstName: m.firstName,
+                        middleName: m.middleName,
+                        lastName: m.lastName,
+                        email: m.email,
+                    }))
+                : [];
+
             userMap.set(u._id.toString(), {
                 ...u,
                 _id: u._id.toString(),
-                managerId: u.managerId?._id?.toString() || null,
-                managerInfo: u.managerId ? {
-                    firstName: u.managerId.firstName,
-                    middleName: u.managerId.middleName,
-                    lastName: u.managerId.lastName,
-                    email: u.managerId.email,
-                } : null,
+                managerIds: managerIds,
+                managerInfos: managerInfos,
                 subordinates: []
             });
         });
 
-        // Second pass: build the tree
+        // Second pass: build the tree (users appear under all their managers)
         userMap.forEach((user: any) => {
-            if (user.managerId && userMap.has(user.managerId)) {
-                // Add to manager's subordinates
-                userMap.get(user.managerId).subordinates.push(user);
+            if (user.managerIds && user.managerIds.length > 0) {
+                // Add user to each manager's subordinates list
+                user.managerIds.forEach((managerId: string) => {
+                    if (userMap.has(managerId)) {
+                        userMap.get(managerId).subordinates.push(user);
+                    }
+                });
             } else {
-                // Top-level user (no manager or manager not found)
+                // Top-level user (no managers)
                 hierarchy.push(user);
             }
         });
@@ -66,7 +81,10 @@ export async function GET(request: NextRequest) {
                 return userMap.get(userId)?.subordinates.length > 0;
             }).length,
             employees: users.filter((u: any) => u.role === 'employee').length,
-            unassigned: users.filter((u: any) => !u.managerId && u.role !== 'admin').length,
+            unassigned: users.filter((u: any) => {
+                const managerIds = Array.isArray(u.managerIds) ? u.managerIds : [];
+                return managerIds.length === 0 && u.role !== 'admin';
+            }).length,
         };
 
         return NextResponse.json({
@@ -106,7 +124,7 @@ export async function PUT(request: NextRequest) {
 
         // Parse request body
         const body = await request.json();
-        const { userId, managerId, department, position } = body;
+        const { userId, managerId, action, department, position } = body;
 
         // Validate required fields
         if (!userId) {
@@ -134,8 +152,13 @@ export async function PUT(request: NextRequest) {
             );
         }
 
-        // Prevent circular hierarchy
-        if (managerId) {
+        // Initialize managerIds array if it doesn't exist
+        if (!targetUser.managerIds) {
+            targetUser.managerIds = [];
+        }
+
+        // Handle manager assignment/removal
+        if (managerId !== undefined && managerId !== null) {
             // Check if managerId is valid
             const manager = await User.findById(managerId);
             if (!manager) {
@@ -159,10 +182,47 @@ export async function PUT(request: NextRequest) {
                 );
             }
 
-            // Check for circular reference (if manager has this user as their manager up the chain)
-            let currentManager: any = manager;
-            while (currentManager && currentManager.managerId) {
-                if (currentManager.managerId.toString() === userId) {
+            // Check if manager is already assigned
+            const managerIdStr = managerId.toString();
+            const isAlreadyAssigned = targetUser.managerIds.some(
+                (id: any) => id.toString() === managerIdStr
+            );
+
+            // Determine action: 'add' (default) or 'remove'
+            const operation = action || 'add';
+
+            if (operation === 'add') {
+                if (isAlreadyAssigned) {
+                    return NextResponse.json(
+                        {
+                            success: false,
+                            message: 'Manager is already assigned to this user'
+                        },
+                        { status: 400 }
+                    );
+                }
+
+                // Prevent circular hierarchy - check all manager chains
+                const checkCircularReference = async (managerIdToCheck: string, userIdToCheck: string): Promise<boolean> => {
+                    const managerToCheck = await User.findById(managerIdToCheck);
+                    if (!managerToCheck) return false;
+
+                    const managerIds = Array.isArray(managerToCheck.managerIds) ? managerToCheck.managerIds : [];
+                    
+                    // Check if this manager has the user as a manager
+                    for (const mid of managerIds) {
+                        if (mid.toString() === userIdToCheck) {
+                            return true; // Circular reference found
+                        }
+                        // Recursively check up the chain
+                        if (await checkCircularReference(mid.toString(), userIdToCheck)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+
+                if (await checkCircularReference(managerIdStr, userId)) {
                     return NextResponse.json(
                         {
                             success: false,
@@ -171,16 +231,27 @@ export async function PUT(request: NextRequest) {
                         { status: 400 }
                     );
                 }
-                const nextManager = await User.findById(currentManager.managerId);
-                if (!nextManager) break;
-                currentManager = nextManager;
+
+                // Add manager to array
+                targetUser.managerIds.push(managerId);
+            } else if (operation === 'remove') {
+                if (!isAlreadyAssigned) {
+                    return NextResponse.json(
+                        {
+                            success: false,
+                            message: 'Manager is not assigned to this user'
+                        },
+                        { status: 400 }
+                    );
+                }
+                // Remove manager from array
+                targetUser.managerIds = targetUser.managerIds.filter(
+                    (id: any) => id.toString() !== managerIdStr
+                );
             }
         }
 
-        // Update user hierarchy
-        if (managerId !== undefined) {
-            targetUser.managerId = managerId || null;
-        }
+        // Update department and position
         if (department !== undefined) {
             targetUser.department = department;
         }
@@ -193,8 +264,8 @@ export async function PUT(request: NextRequest) {
 
         // Fetch updated user with manager info
         const updatedUser = await User.findById(userId)
-            .select('firstName middleName lastName email role managerId department position isActive')
-            .populate('managerId', 'firstName middleName lastName email')
+            .select('firstName middleName lastName email role managerIds department position isActive')
+            .populate('managerIds', 'firstName middleName lastName email')
             .lean();
 
         return NextResponse.json({

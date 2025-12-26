@@ -13,7 +13,7 @@ export interface IUser extends Document {
     role: UserRole;
     isActive: boolean;
     // Hierarchy fields
-    managerId?: mongoose.Types.ObjectId | null;
+    managerIds?: mongoose.Types.ObjectId[];
     department?: string;
     position?: string;
     createdAt: Date;
@@ -75,11 +75,11 @@ const UserSchema = new Schema<IUser>(
             type: Boolean,
             default: true,
         },
-        // Hierarchy fields
-        managerId: {
-            type: Schema.Types.ObjectId,
+        // Hierarchy fields - support multiple managers
+        managerIds: {
+            type: [Schema.Types.ObjectId],
             ref: 'User',
-            default: null,
+            default: [],
         },
         department: {
             type: String,
