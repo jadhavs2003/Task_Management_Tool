@@ -24,23 +24,8 @@ export async function PATCH(
         const body = await req.json();
         const { status, incompleteReason } = body;
 
-        // Validation for Incomplete/Blocked status
-        if ((status === 'Pending' || status === 'Blocked') && !incompleteReason && body.hasOwnProperty('incompleteReason')) {
-            // Logic note: User said "required only when status is Pending or Blocked".
-            // If they are UPDATING to Pending/Blocked, we might require it. 
-            // However, initially Pending might be default without reason. 
-            // Let's ensure if they provide a reason it's saved, but strict validation might annoy if they just want to reset status.
-            // Implemented: if they send status Pending/Blocked, they SHOULD send a reason if it's a change that implies a blocker?
-            // Actually, Requirement: "Incomplete Reason (required only when status is Pending or Blocked)"
-            // This likely applies more to the create form or when marking as such. 
-            // For update, let's allow it but check if reason is missing if status is blocked.
-            if (status === 'Blocked' && !incompleteReason) {
-                return NextResponse.json(
-                    { success: false, message: 'Incomplete reason is required when status is Blocked' },
-                    { status: 400 }
-                );
-            }
-        }
+        // Validation for Incomplete status
+        // Incomplete reason is optional for Pending status
 
         const updatedTask = await Task.findOneAndUpdate(
             { _id: id, createdBy: user.userId },

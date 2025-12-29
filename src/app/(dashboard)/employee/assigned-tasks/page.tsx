@@ -202,7 +202,7 @@ function TaskCard({ task }: { task: Task }) {
                             <p className="text-gray-800 leading-relaxed whitespace-pre-wrap">{task.description}</p>
                         </div>
 
-                        {(task.status === 'Blocked' || task.status === 'Pending') && task.incompleteReason && (
+                        {task.status === 'Pending' && task.incompleteReason && (
                             <div className="bg-gradient-to-r from-red-50 to-rose-50 p-4 rounded-xl border-2 border-red-200 shadow-sm">
                                 <div className="flex items-start gap-3">
                                     <svg className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
