@@ -244,11 +244,11 @@ export default function AdminProjectsPage() {
                         <h2 className="text-xl font-bold text-white">
                             All Projects ({projects.length})
                         </h2>
-                        <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                        {/* <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
                             <p className="text-white text-sm font-medium">
                                 Total: {projects.length}
                             </p>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
 

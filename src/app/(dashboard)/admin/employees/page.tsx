@@ -217,11 +217,11 @@ export default function AdminEmployeesPage() {
                             <h2 className="text-xl font-bold text-white">
                                 All Employees ({employees.length})
                             </h2>
-                            <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                            {/* <div className="bg-opacity-20 px-4 py-2 rounded-lg">
                                 <p className="text-white text-sm font-medium">
                                     Total: {employees.length}
                                 </p>
-                            </div>
+                            </div> */}
                         </div>
                     </div>
 

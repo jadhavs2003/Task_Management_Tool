@@ -286,7 +286,7 @@ export default function AdminHierarchyPage() {
                                 value={selectedUserId}
                                 onChange={(e) => handleUserChange(e.target.value)}
                             >
-                                <option value="">-- Choose User --</option>
+                                <option value="">Choose User</option>
                                 {allUsers.map(u => (
                                     <option key={u._id} value={u._id}>{u.firstName} {u.lastName}</option>
                                 ))}

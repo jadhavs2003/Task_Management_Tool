@@ -586,13 +586,13 @@ export default function AdminTasksPage() {
                             <div className="bg-gradient-to-r from-green-500 to-teal-500 px-6 py-4">
                                 <div className="flex items-center justify-between">
                                     <h2 className="text-xl font-bold text-white">
-                                        Employee Task Summary ({employeeSummaries.length} employees)
+                                        Employee Task Summary ({employeeSummaries.length})
                                     </h2>
-                                    <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
+                                    {/* <div className="bg-white bg-opacity-20 px-4 py-2 rounded-lg">
                                         <p className="text-white text-sm font-medium">
                                             Total Tasks: {employeeSummaries.reduce((sum, emp) => sum + emp.totalTasks, 0)}
                                         </p>
-                                    </div>
+                                    </div> */}
                                 </div>
                             </div>
 
