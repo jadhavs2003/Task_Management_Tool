@@ -33,7 +33,6 @@ export async function GET(request: NextRequest) {
             pendingTasks,
             inProgressTasks,
             completedTasks,
-            blockedTasks,
             recentEmployees,
             recentTasks
         ] = await Promise.all([
@@ -46,7 +45,6 @@ export async function GET(request: NextRequest) {
             Task.countDocuments({ status: 'Pending' }),
             Task.countDocuments({ status: 'In Progress' }),
             Task.countDocuments({ status: 'Completed' }),
-            Task.countDocuments({ status: 'Blocked' }),
 
             // Recent employees (last 5)
             User.find({ role: 'employee' })
@@ -84,7 +82,6 @@ export async function GET(request: NextRequest) {
                         pending: pendingTasks,
                         inProgress: inProgressTasks,
                         completed: completedTasks,
-                        blocked: blockedTasks,
                         completionRate,
                     },
                     recent: {

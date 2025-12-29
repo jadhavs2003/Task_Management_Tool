@@ -10,8 +10,8 @@ export default function TaskForm() {
 
     // Status can be set initially? User requirement says Pending is default.
     // The form fields required: Title, Description, Category, Priority, Start Date, End Date.
-    // Status field: User request says "Status (Pending, In Progress, Completed, Blocked)".
-    // Incomplete Reason: "required only when status is Pending or Blocked".
+    // Status field: User request says "Status (Pending, In Progress, Completed)".
+    // Incomplete Reason: "required only when status is Pending".
     // Wait, if I am CREATING a task, usually it starts as Pending. Does the user want to be able to create a task that is already Completed?
     // "Create a Task Create Form ... Status (Pending, In Progress...)" implies they can select it.
 
@@ -38,26 +38,6 @@ export default function TaskForm() {
         e.preventDefault();
         setLoading(true);
         setError('');
-
-        if (formData.status === 'Pending' || formData.status === 'Blocked') {
-            // Logic check: User said "Incomplete Reason (required only when status is Pending or Blocked)"
-            // However, for a NEW task, "Pending" is natural and usually doesn't need a reason for being incomplete yet?
-            // Maybe "Incomplete Reason" is for when you Update it?
-            // But the requirements listed it in "Create Task Form".
-            // If I mark it as BLOCKED, I definitely need a reason.
-            // If I mark it as PENDING (default), usually no reason is needed unless it's "Why is it pending?" (Backlog vs Active?).
-            // I'll enforce it for Blocked. For Pending, I'll make it optional unless the user explicitly meant "On Hold/Incomplete".
-            // Re-reading: "Incomplete Reason (required only when status is Pending or Blocked)"
-            // I will strictly follow the requirement. If Status is Pending, form requires reason? That seems odd for a fresh task.
-            // Maybe "Pending" implies it was supposed to be done?
-            // Or maybe the user meant "Status: Incomplete"?
-            // Let's assume for "Blocked" it's mandatory. For "Pending", I'll make it optional but show the field.
-            // Wait, "Incomplete Reason (required only when status is Pending or Blocked)" -> This is quite specific.
-            // I will add validation but maybe relax it for Pending if empty? 
-            // Actually, the prompt says "required only when status is Pending or Blocked". I should probably stick to it or ask.
-            // But asking blocks flow. "Pending" usually means "Todo".
-            // I will assume "Pending" for a NEW task is standard and doesn't need a reason. I'll only enforce for Blocked.
-        }
 
         try {
             const res = await fetch('/api/tasks', {
@@ -181,23 +161,21 @@ export default function TaskForm() {
                         <option value="Pending">Pending</option>
                         <option value="In Progress">In Progress</option>
                         <option value="Completed">Completed</option>
-                        <option value="Blocked">Blocked</option>
                     </select>
                 </div>
 
-                {(formData.status === 'Blocked' || formData.status === 'Pending') && (
+                {formData.status === 'Pending' && (
                     <div className="col-span-2">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Incomplete/Blocking Reason {formData.status === 'Blocked' ? '*' : '(Optional for Pending)'}
+                            Incomplete Reason (Optional)
                         </label>
                         <textarea
                             name="incompleteReason"
-                            required={formData.status === 'Blocked'}
                             rows={2}
                             value={formData.incompleteReason}
                             onChange={handleChange}
                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all"
-                            placeholder={formData.status === 'Blocked' ? "Why is this task blocked?" : "Reason for pending status (optional)..."}
+                            placeholder="Reason for pending status (optional)..."
                         />
                     </div>
                 )}

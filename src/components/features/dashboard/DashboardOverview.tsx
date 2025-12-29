@@ -14,7 +14,6 @@ interface DashboardStats {
         pending: number;
         inProgress: number;
         completed: number;
-        blocked: number;
         completionRate: number;
     };
     recent: {
@@ -171,7 +170,6 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                         <div>
                             <p className="text-gray-600 text-sm font-medium">Completed</p>
                             <p className="text-3xl font-bold text-gray-900 mt-2">{stats.tasks.completed}</p>
-                            <p className="text-xs text-red-600 mt-1">{stats.tasks.blocked} blocked</p>
                         </div>
                         <div className="bg-purple-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +235,6 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                                         <h3 className="text-sm font-semibold text-gray-900 flex-1">{task.title}</h3>
                                         <span className={`text-xs px-2 py-1 rounded-full font-medium ml-2 ${task.status === 'Completed' ? 'bg-green-100 text-green-800' :
                                                 task.status === 'In Progress' ? 'bg-blue-100 text-blue-800' :
-                                                    task.status === 'Blocked' ? 'bg-red-100 text-red-800' :
                                                         'bg-gray-100 text-gray-800'
                                             }`}>
                                             {task.status}

@@ -9,7 +9,6 @@ interface TaskStats {
     pending: number;
     inProgress: number;
     completed: number;
-    blocked: number;
     completionRate: number;
 }
 
@@ -134,16 +133,7 @@ export default function EmployeeDashboard() {
 
                 <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-red-600 transform hover:scale-105 transition-all duration-200">
                     <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-gray-600 text-sm font-medium">Blocked</p>
-                            <p className="text-3xl font-bold text-gray-900 mt-2">
-                                {loading ? (
-                                    <span className="animate-pulse">...</span>
-                                ) : (
-                                    stats?.tasks.blocked || 0
-                                )}
-                            </p>
-                        </div>
+                        
                         <div className="bg-red-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />

@@ -38,7 +38,6 @@ interface EmployeeTaskSummary {
     completedTasks: number;
     pendingTasks: number;
     inProgressTasks: number;
-    blockedTasks: number;
     tasks: Task[];
 }
 
@@ -143,7 +142,6 @@ export default function AdminTasksPage() {
             const completedTasks = employeeTasks.filter(t => t.status === 'Completed').length;
             const pendingTasks = employeeTasks.filter(t => t.status === 'Pending').length;
             const inProgressTasks = employeeTasks.filter(t => t.status === 'In Progress').length;
-            const blockedTasks = employeeTasks.filter(t => t.status === 'Blocked').length;
 
             return {
                 employeeId: email, // Using email as ID for simplicity
@@ -153,7 +151,6 @@ export default function AdminTasksPage() {
                 completedTasks,
                 pendingTasks,
                 inProgressTasks,
-                blockedTasks,
                 tasks: employeeTasks
             };
         });
@@ -445,7 +442,6 @@ export default function AdminTasksPage() {
                                                 <option value="Pending">Pending</option>
                                                 <option value="In Progress">In Progress</option>
                                                 <option value="Completed">Completed</option>
-                                                <option value="Blocked">Blocked</option>
                                             </select>
                                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                                                 <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -632,9 +628,7 @@ export default function AdminTasksPage() {
                                                 <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
                                                     In Progress
                                                 </th>
-                                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                                    Blocked
-                                                </th>
+                                                
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                                                     Action
                                                 </th>
@@ -678,11 +672,7 @@ export default function AdminTasksPage() {
                                                             {employee.inProgressTasks}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
-                                                            {employee.blockedTasks}
-                                                        </span>
-                                                    </td>
+                                                    
                                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                                         <button
                                                             onClick={() => handleViewEmployeeTasks(employee)}

@@ -7,7 +7,7 @@ export interface ITask extends Document {
     priority: 'Low' | 'Medium' | 'High';
     startDate: Date;
     endDate?: Date;
-    status: 'Pending' | 'In Progress' | 'Completed' | 'Blocked';
+    status: 'Pending' | 'In Progress' | 'Completed' ;
     incompleteReason?: string;
     projectId?: mongoose.Types.ObjectId; // Optional: Associated project
     createdBy: mongoose.Types.ObjectId;
@@ -48,7 +48,7 @@ const TaskSchema = new Schema<ITask>(
         },
         status: {
             type: String,
-            enum: ['Pending', 'In Progress', 'Completed', 'Blocked'],
+            enum: ['Pending', 'In Progress', 'Completed'],
             default: 'Pending',
         },
         incompleteReason: {

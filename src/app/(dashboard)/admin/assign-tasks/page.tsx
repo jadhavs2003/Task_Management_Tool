@@ -37,7 +37,7 @@ interface TaskFormData {
     priority: 'Low' | 'Medium' | 'High';
     startDate: string;
     endDate: string;
-    status: 'Pending' | 'In Progress' | 'Completed' | 'Blocked';
+    status: 'Pending' | 'In Progress' | 'Completed' ;
     projectId: string;
 }
 
@@ -256,7 +256,7 @@ export default function AssignTasksPage() {
                                 required
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                             >
-                                <option value="">-- Select an Employee --</option>
+                                <option value=""> Select an Employee </option>
                                 {employees.map((employee) => (
                                     <option key={employee.userId} value={employee.userId}>
                                         {employee.fullName} ({employee.email})
@@ -269,7 +269,7 @@ export default function AssignTasksPage() {
                     {/* Project Selection */}
                     <div>
                         <label htmlFor="projectId" className="block text-sm font-semibold text-gray-700 mb-2">
-                            Project (Optional)
+                            Project
                         </label>
                         {projectsLoading ? (
                             <div className="text-gray-500 text-sm">Loading projects...</div>
@@ -281,7 +281,7 @@ export default function AssignTasksPage() {
                                 onChange={handleInputChange}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                             >
-                                <option value="">-- Select a Project (Optional) --</option>
+                                <option value="">Select a Project </option>
                                 {projects.map((project) => (
                                     <option key={project._id} value={project._id}>
                                         {project.title}
@@ -386,7 +386,7 @@ export default function AssignTasksPage() {
 
                         <div>
                             <label htmlFor="endDate" className="block text-sm font-semibold text-gray-700 mb-2">
-                                End Date (Optional)
+                                End Date 
                             </label>
                             <input
                                 type="date"
@@ -415,7 +415,6 @@ export default function AssignTasksPage() {
                             <option value="Pending">Pending</option>
                             <option value="In Progress">In Progress</option>
                             <option value="Completed">Completed</option>
-                            <option value="Blocked">Blocked</option>
                         </select>
                     </div>
 
