@@ -231,47 +231,18 @@ export default function AdminHierarchyPage() {
         const rootUser = allUsers.find(u => u._id === selectedHierarchyManager);
         if (!rootUser) return [];
 
-        const isRootAdmin = rootUser.role === 'admin';
-        
-        // Check if root user has any direct subordinates
-        const rootDirectSubs = allUsers.filter(u => (u.managerIds || []).includes(selectedHierarchyManager));
-        const hasSubordinates = rootDirectSubs.length > 0;
+        // Find direct subordinates
+        const directSubs = allUsers.filter(u => (u.managerIds || []).includes(selectedHierarchyManager));
 
-        // If employee with no subordinates, show only that person
-        if (!isRootAdmin && !hasSubordinates) {
-            return [{
-                ...rootUser,
-                subordinates: []
-            }];
-        }
-
-        const buildSubtree = (managerId: string, allowDeep: boolean): HierarchyUser | null => {
-            const manager = allUsers.find(u => u._id === managerId);
-            if (!manager) return null;
-
-            const directSubs = allUsers.filter(u => (u.managerIds || []).includes(managerId));
-
-            // For admins: show only direct team (flat, no nesting)
-            if (!allowDeep) {
-                return {
-                    ...manager,
-                    subordinates: directSubs.map(sub => ({ ...sub, subordinates: [] })),
-                };
-            }
-
-            // For non-admins: recursively build full tree
-            const subtrees = directSubs
-                .map(sub => buildSubtree(sub._id, true))
-                .filter((n): n is HierarchyUser => Boolean(n));
-
-            return {
-                ...manager,
-                subordinates: subtrees,
-            };
-        };
-
-        const root = buildSubtree(selectedHierarchyManager, !isRootAdmin);
-        return root ? [root] : [];
+        // Return root user with direct subordinates (subordinates of subordinates are empty)
+        // This ensures we only show 1 level deep as requested
+        return [{
+            ...rootUser,
+            subordinates: directSubs.map(sub => ({
+                ...sub,
+                subordinates: [] // Explicitly no nested children
+            }))
+        }];
     }, [selectedHierarchyManager, allUsers]);
 
     const handleUserChange = (userId: string) => {
@@ -425,11 +396,11 @@ export default function AdminHierarchyPage() {
                 <div className="lg:col-span-1">
                     <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200 sticky top-4">
                         <h2 className="text-lg font-bold mb-4">Edit Assignment</h2>
-                        
+
                         {/* Select User */}
                         <div className="mb-4">
                             <label className="block text-sm font-medium text-gray-700 mb-1">Select Member</label>
-                            <select 
+                            <select
                                 className="w-full p-2 border rounded-md"
                                 value={selectedUserId}
                                 onChange={(e) => handleUserChange(e.target.value)}
@@ -473,7 +444,7 @@ export default function AdminHierarchyPage() {
                                 <div className="mb-4">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Add Manager</label>
                                     <div className="flex gap-2">
-                                        <select 
+                                        <select
                                             className="flex-1 p-2 border rounded-md bg-gray-50"
                                             value={selectedManagerId}
                                             onChange={(e) => setSelectedManagerId(e.target.value)}
@@ -517,8 +488,8 @@ export default function AdminHierarchyPage() {
                                             placeholder="Enter position"
                                         />
                                     </div>
-                                    <button 
-                                        type="submit" 
+                                    <button
+                                        type="submit"
                                         disabled={isSubmitting}
                                         className="w-full bg-blue-600 text-white py-2 rounded-md font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors"
                                     >
@@ -564,7 +535,7 @@ export default function AdminHierarchyPage() {
                                         const subordinateCount = allUsers.filter(sub =>
                                             (sub.managerIds || []).includes(u._id)
                                         ).length;
-                                        const label = subordinateCount > 0 
+                                        const label = subordinateCount > 0
                                             ? `${u.firstName} ${u.lastName} (${u.role}) - ${subordinateCount} direct reports`
                                             : `${u.firstName} ${u.lastName} (${u.role}) - No team`;
                                         return (
@@ -592,9 +563,7 @@ export default function AdminHierarchyPage() {
                                     <p className="text-sm text-gray-600">
                                         {selectedHierarchy.length > 0 && selectedHierarchy[0]?.subordinates?.length === 0
                                             ? 'Showing selected person only (no team members).'
-                                            : selectedHierarchy.length > 0 && selectedHierarchy[0]?.role === 'admin'
-                                            ? 'Showing admin with direct team only (no nested teams).'
-                                            : 'Showing selected person and their team hierarchy.'}
+                                            : 'Showing selected person and their direct team members.'}
                                     </p>
                                     <button
                                         onClick={() => setSelectedHierarchyManager('')}
