@@ -37,7 +37,7 @@ interface TaskFormData {
     priority: 'Low' | 'Medium' | 'High';
     startDate: string;
     endDate: string;
-    status: 'Pending' | 'In Progress' | 'Completed' ;
+    status: 'Pending' | 'In Progress' | 'Completed' | 'Hold';
     projectId: string;
 }
 
@@ -450,6 +450,7 @@ export default function EmployeeAssignTasksPage() {
                             <option value="Pending">Pending</option>
                             <option value="In Progress">In Progress</option>
                             <option value="Completed">Completed</option>
+                            <option value="Hold">Hold</option>
                         </select>
                     </div>
 

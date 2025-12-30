@@ -46,6 +46,7 @@ const getStatusColor = (status: string) => {
         case 'Completed': return 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-md';
         case 'In Progress': return 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md';
         case 'Pending': return 'bg-gradient-to-r from-slate-400 to-gray-500 text-white shadow-md';
+        case 'Hold': return 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md';
         default: return 'bg-gradient-to-r from-gray-400 to-slate-500 text-white shadow-md';
     }
 };

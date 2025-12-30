@@ -14,6 +14,7 @@ interface DashboardStats {
         pending: number;
         inProgress: number;
         completed: number;
+        hold: number;
         completionRate: number;
     };
     recent: {
@@ -235,6 +236,7 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                                         <h3 className="text-sm font-semibold text-gray-900 flex-1">{task.title}</h3>
                                         <span className={`text-xs px-2 py-1 rounded-full font-medium ml-2 ${task.status === 'Completed' ? 'bg-green-100 text-green-800' :
                                                 task.status === 'In Progress' ? 'bg-blue-100 text-blue-800' :
+                                                task.status === 'Hold' ? 'bg-orange-100 text-orange-800' :
                                                         'bg-gray-100 text-gray-800'
                                             }`}>
                                             {task.status}
