@@ -336,7 +336,8 @@ export async function POST(request: NextRequest) {
         // Update all users
         const updateData: any = {};
         if (managerId !== undefined) {
-            updateData.managerId = managerId || null;
+            // For bulk updates, replace managerIds with the single provided managerId (or clear if null)
+            updateData.managerIds = managerId ? [managerId] : [];
         }
         if (department !== undefined) {
             updateData.department = department;

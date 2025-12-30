@@ -32,6 +32,97 @@ interface HierarchyUser {
     subordinates: HierarchyUser[];
 }
 
+// Tree Node Component for Hierarchy Display
+function HierarchyTreeNode({
+    users,
+    level = 0,
+    onSelectUser,
+    onRemoveManager,
+    isSubmitting
+}: {
+    users: HierarchyUser[];
+    level?: number;
+    onSelectUser: (userId: string) => void;
+    onRemoveManager: (userId: string, managerId: string) => void;
+    isSubmitting: boolean;
+}) {
+    if (users.length === 0) return null;
+
+    const getNodeStyle = (level: number) => {
+        const colors = [
+            'from-blue-100 to-blue-200 border-blue-400',
+            'from-green-100 to-green-200 border-green-400',
+            'from-purple-100 to-purple-200 border-purple-400',
+            'from-orange-100 to-orange-200 border-orange-400',
+            'from-pink-100 to-pink-200 border-pink-400'
+        ];
+        return colors[level % colors.length];
+    };
+
+    return (
+        <div className="relative">
+            {/* Horizontal connector line for multiple children */}
+            {users.length > 1 && (
+                <div className="flex justify-center mb-4">
+                    <div className="h-0.5 bg-gray-400" style={{ width: `${Math.min(users.length * 200, 800)}px` }}></div>
+                </div>
+            )}
+
+            <div className={`flex ${users.length > 1 ? 'justify-center' : 'justify-center'} gap-8 flex-wrap`}>
+                {users.map((user) => (
+                    <div key={user._id} className="flex flex-col items-center">
+                        {/* Vertical connector from parent */}
+                        <div className="w-0.5 h-8 bg-gray-400"></div>
+
+                        {/* User Node */}
+                        <div className={`bg-gradient-to-r ${getNodeStyle(level)} border-2 rounded-lg p-4 min-w-[200px] text-center shadow-md hover:shadow-lg transition-all duration-200`}>
+                            <div className="font-bold text-lg text-gray-900">{user.firstName} {user.lastName}</div>
+                            <div className="text-sm text-gray-600 mt-1">
+                                {user.position || user.role}
+                            </div>
+                            {user.department && (
+                                <div className="text-xs text-gray-500 mt-1">
+                                    {user.department}
+                                </div>
+                            )}
+                            <div className="mt-3 flex gap-2 justify-center">
+                                <button
+                                    onClick={() => onSelectUser(user._id)}
+                                    className="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700 transition-colors"
+                                >
+                                    Edit
+                                </button>
+                                {user.managerIds && user.managerIds.length > 0 && (
+                                    <button
+                                        onClick={() => onRemoveManager(user._id, user.managerIds![0])} // Remove from first manager for simplicity
+                                        disabled={isSubmitting}
+                                        className="text-xs bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700 disabled:opacity-50 transition-colors"
+                                    >
+                                        Remove
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Recursive children */}
+                        {user.subordinates && user.subordinates.length > 0 && (
+                            <div className="mt-8">
+                                <HierarchyTreeNode
+                                    users={user.subordinates}
+                                    level={level + 1}
+                                    onSelectUser={onSelectUser}
+                                    onRemoveManager={onRemoveManager}
+                                    isSubmitting={isSubmitting}
+                                />
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 interface HierarchyStats {
     totalUsers: number;
     admins: number;
@@ -56,6 +147,9 @@ export default function AdminHierarchyPage() {
     const [selectedPosition, setSelectedPosition] = useState<string>('');
     const [formStatus, setFormStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Hierarchy View State
+    const [selectedHierarchyManager, setSelectedHierarchyManager] = useState<string>('');
 
     useEffect(() => {
         const verifyAuth = async () => {
@@ -125,6 +219,60 @@ export default function AdminHierarchyPage() {
         const invalidIds = [selectedUserId, ...getSubordinateIds(selectedUserId, allUsers)];
         return allUsers.filter(u => !invalidIds.includes(u._id));
     }, [selectedUserId, allUsers]);
+
+    // Helper: build a subtree starting from the selected manager using flat user list
+    // Rules:
+    // 1. Admin: show ONLY their direct team (no nesting under team members)
+    // 2. Employee who IS a manager (has subordinates): show full tree recursively
+    // 3. Employee who is NOT a manager (no subordinates): show only that person
+    const selectedHierarchy = useMemo(() => {
+        if (!selectedHierarchyManager) return [];
+
+        const rootUser = allUsers.find(u => u._id === selectedHierarchyManager);
+        if (!rootUser) return [];
+
+        const isRootAdmin = rootUser.role === 'admin';
+        
+        // Check if root user has any direct subordinates
+        const rootDirectSubs = allUsers.filter(u => (u.managerIds || []).includes(selectedHierarchyManager));
+        const hasSubordinates = rootDirectSubs.length > 0;
+
+        // If employee with no subordinates, show only that person
+        if (!isRootAdmin && !hasSubordinates) {
+            return [{
+                ...rootUser,
+                subordinates: []
+            }];
+        }
+
+        const buildSubtree = (managerId: string, allowDeep: boolean): HierarchyUser | null => {
+            const manager = allUsers.find(u => u._id === managerId);
+            if (!manager) return null;
+
+            const directSubs = allUsers.filter(u => (u.managerIds || []).includes(managerId));
+
+            // For admins: show only direct team (flat, no nesting)
+            if (!allowDeep) {
+                return {
+                    ...manager,
+                    subordinates: directSubs.map(sub => ({ ...sub, subordinates: [] })),
+                };
+            }
+
+            // For non-admins: recursively build full tree
+            const subtrees = directSubs
+                .map(sub => buildSubtree(sub._id, true))
+                .filter((n): n is HierarchyUser => Boolean(n));
+
+            return {
+                ...manager,
+                subordinates: subtrees,
+            };
+        };
+
+        const root = buildSubtree(selectedHierarchyManager, !isRootAdmin);
+        return root ? [root] : [];
+    }, [selectedHierarchyManager, allUsers]);
 
     const handleUserChange = (userId: string) => {
         const target = allUsers.find(u => u._id === userId);
@@ -389,65 +537,101 @@ export default function AdminHierarchyPage() {
                     </div>
                 </div>
 
-                {/* Flat Hierarchy Display */}
+                {/* Hierarchy Display */}
                 <div className="lg:col-span-2">
-                    <h2 className="text-xl font-bold mb-4">Current Teams</h2>
-                    {hierarchyLoading ? (
-                        <p>Loading structure...</p>
-                    ) : (
-                        <div className="space-y-6">
-                            {/* Grouped by Manager */}
-                            {Object.entries(managerGroups.groups).map(([managerId, members]) => {
-                                const manager = allUsers.find(u => u._id === managerId);
-                                return (
-                                    <div key={managerId} className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
-                                        <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 flex justify-between items-center">
-                                            <span className="font-bold text-gray-700">Manager: {manager?.firstName} {manager?.lastName}</span>
-                                            <span className="text-xs bg-gray-200 px-2 py-1 rounded text-gray-600">{members.length} Reports</span>
-                                        </div>
-                                        <div className="divide-y divide-gray-100">
-                                            {members.map(member => (
-                                                <div key={member._id} className="p-4 flex justify-between items-center hover:bg-gray-50 transition-colors">
-                                                    <div>
-                                                        <p className="font-medium text-gray-900">{member.firstName} {member.lastName}</p>
-                                                        <p className="text-xs text-gray-500">{member.position || 'No Title'} • {member.department || 'No Dept'}</p>
-                                                    </div>
-                                                    <div className="flex gap-2">
-                                                        <button
-                                                            onClick={() => handleUserChange(member._id)}
-                                                            className="text-xs text-blue-600 hover:underline"
-                                                        >
-                                                            Update
-                                                        </button>
-                                                        <button
-                                                            onClick={() => handleRemoveManager(member._id, managerId)}
-                                                            disabled={isSubmitting}
-                                                            className="text-xs text-red-600 hover:text-red-800 disabled:opacity-50"
-                                                        >
-                                                            Delete
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                );
-                            })}
+                    <div className="mb-6">
+                        <h2 className="text-xl font-bold mb-4">Team Hierarchy</h2>
 
-                            {/* Unassigned Users */}
-                            {managerGroups.unassigned.length > 0 && (
-                                <div className="bg-white rounded-lg border border-dashed border-gray-300 p-4">
-                                    <h3 className="text-sm font-bold text-gray-400 uppercase mb-3">Top Level / Unassigned</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                        {managerGroups.unassigned.map(u => (
-                                            <div key={u._id} className="p-3 bg-gray-50 rounded border border-gray-100 flex justify-between items-center">
-                                                <span className="text-sm font-medium">{u.firstName} {u.lastName}</span>
-                                                <button onClick={() => handleUserChange(u._id)} className="text-[10px] bg-white border px-2 py-1 rounded shadow-sm hover:bg-gray-100">Update</button>
-                                            </div>
-                                        ))}
-                                    </div>
+                        {/* Manager Selection for Hierarchy View */}
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Select Person to View Hierarchy</label>
+                            <select
+                                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                                value={selectedHierarchyManager}
+                                onChange={(e) => setSelectedHierarchyManager(e.target.value)}
+                            >
+                                <option value="">Choose Person</option>
+                                {allUsers
+                                    .sort((a, b) => {
+                                        // Sort by role hierarchy: admin > manager > employee
+                                        const roleOrder = { 'admin': 3, 'manager': 2, 'employee': 1 };
+                                        const aOrder = roleOrder[a.role as keyof typeof roleOrder] || 0;
+                                        const bOrder = roleOrder[b.role as keyof typeof roleOrder] || 0;
+                                        if (aOrder !== bOrder) return bOrder - aOrder;
+                                        return a.firstName.localeCompare(b.firstName);
+                                    })
+                                    .map(u => {
+                                        const subordinateCount = allUsers.filter(sub =>
+                                            (sub.managerIds || []).includes(u._id)
+                                        ).length;
+                                        const label = subordinateCount > 0 
+                                            ? `${u.firstName} ${u.lastName} (${u.role}) - ${subordinateCount} direct reports`
+                                            : `${u.firstName} ${u.lastName} (${u.role}) - No team`;
+                                        return (
+                                            <option key={u._id} value={u._id}>
+                                                {label}
+                                            </option>
+                                        );
+                                    })}
+                            </select>
+                        </div>
+                    </div>
+
+                    {hierarchyLoading ? (
+                        <div className="flex items-center justify-center py-12">
+                            <div className="text-center">
+                                <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-green-600 mx-auto"></div>
+                                <p className="mt-4 text-gray-600 font-medium">Loading hierarchy...</p>
+                            </div>
+                        </div>
+                    ) : selectedHierarchyManager ? (
+                        /* Tree view for the selected manager only */
+                        <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+                            <div className="p-6">
+                                <div className="flex justify-between items-center mb-4">
+                                    <p className="text-sm text-gray-600">
+                                        {selectedHierarchy.length > 0 && selectedHierarchy[0]?.subordinates?.length === 0
+                                            ? 'Showing selected person only (no team members).'
+                                            : selectedHierarchy.length > 0 && selectedHierarchy[0]?.role === 'admin'
+                                            ? 'Showing admin with direct team only (no nested teams).'
+                                            : 'Showing selected person and their team hierarchy.'}
+                                    </p>
+                                    <button
+                                        onClick={() => setSelectedHierarchyManager('')}
+                                        className="text-xs bg-gray-600 text-white px-3 py-1 rounded hover:bg-gray-700 transition-colors"
+                                    >
+                                        Clear Selection
+                                    </button>
                                 </div>
-                            )}
+                                <div className="overflow-x-auto">
+                                    {selectedHierarchy.length > 0 ? (
+                                        <div className="flex justify-center">
+                                            <HierarchyTreeNode
+                                                users={selectedHierarchy}
+                                                onSelectUser={handleUserChange}
+                                                onRemoveManager={(userId, managerId) => handleRemoveManager(userId, managerId)}
+                                                isSubmitting={isSubmitting}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-12">
+                                            <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                            </svg>
+                                            <h3 className="text-lg font-semibold text-gray-900 mb-2">No Hierarchy Data</h3>
+                                            <p className="text-gray-600">This manager does not have any team members assigned yet.</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        /* No manager selected - prompt user to choose one so we don't show all employees */
+                        <div className="flex items-center justify-center py-12">
+                            <div className="text-center text-gray-600">
+                                <h3 className="text-lg font-semibold mb-2">Select a manager to view their team</h3>
+                                <p className="text-sm">Use the dropdown above to choose a manager. Only that manager and their team will be displayed in the hierarchy.</p>
+                            </div>
                         </div>
                     )}
                 </div>
