@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 
 interface TaskStats {
-    total: number;
-    pending: number;
-    inProgress: number;
-    completed: number;
-    completionRate: number;
-}
+     total: number;
+     pending: number;
+     inProgress: number;
+     completed: number;
+     hold: number;
+     completionRate: number;
+ }
 
 interface DashboardStats {
     tasks: TaskStats;
@@ -70,7 +71,7 @@ export default function EmployeeDashboard() {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-12">
                 <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-600 transform hover:scale-105 transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div>
@@ -131,16 +132,27 @@ export default function EmployeeDashboard() {
                     </div>
                 </div>
 
-                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-red-600 transform hover:scale-105 transition-all duration-200">
+                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-orange-600 transform hover:scale-105 transition-all duration-200">
                     <div className="flex items-center justify-between">
-                        
-                        <div className="bg-red-100 rounded-full p-3">
-                            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                        <div>
+                            <p className="text-gray-600 text-sm font-medium">On Hold</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-2">
+                                {loading ? (
+                                    <span className="animate-pulse">...</span>
+                                ) : (
+                                    stats?.tasks.hold || 0
+                                )}
+                            </p>
+                        </div>
+                        <div className="bg-orange-100 rounded-full p-3">
+                            <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
                             </svg>
                         </div>
                     </div>
                 </div>
+
+
             </div>
 
             {/* Error Message */}

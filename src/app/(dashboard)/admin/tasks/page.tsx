@@ -31,15 +31,16 @@ interface Task {
 }
 
 interface EmployeeTaskSummary {
-    employeeId: string;
-    employeeName: string;
-    employeeEmail: string;
-    totalTasks: number;
-    completedTasks: number;
-    pendingTasks: number;
-    inProgressTasks: number;
-    tasks: Task[];
-}
+     employeeId: string;
+     employeeName: string;
+     employeeEmail: string;
+     totalTasks: number;
+     completedTasks: number;
+     pendingTasks: number;
+     inProgressTasks: number;
+     holdTasks: number;
+     tasks: Task[];
+ }
 
 interface GroupedTasks {
     today: Task[];
@@ -137,23 +138,25 @@ export default function AdminTasksPage() {
         });
 
         // Create summaries
-        const summaries: EmployeeTaskSummary[] = Array.from(employeeMap.entries()).map(([email, employeeTasks]) => {
-            const employee = employeeTasks[0].createdBy!;
-            const completedTasks = employeeTasks.filter(t => t.status === 'Completed').length;
-            const pendingTasks = employeeTasks.filter(t => t.status === 'Pending').length;
-            const inProgressTasks = employeeTasks.filter(t => t.status === 'In Progress').length;
+         const summaries: EmployeeTaskSummary[] = Array.from(employeeMap.entries()).map(([email, employeeTasks]) => {
+             const employee = employeeTasks[0].createdBy!;
+             const completedTasks = employeeTasks.filter(t => t.status === 'Completed').length;
+             const pendingTasks = employeeTasks.filter(t => t.status === 'Pending').length;
+             const inProgressTasks = employeeTasks.filter(t => t.status === 'In Progress').length;
+             const holdTasks = employeeTasks.filter(t => t.status === 'Hold').length;
 
-            return {
-                employeeId: email, // Using email as ID for simplicity
-                employeeName: `${employee.firstName} ${employee.lastName}`,
-                employeeEmail: employee.email,
-                totalTasks: employeeTasks.length,
-                completedTasks,
-                pendingTasks,
-                inProgressTasks,
-                tasks: employeeTasks
-            };
-        });
+             return {
+                 employeeId: email, // Using email as ID for simplicity
+                 employeeName: `${employee.firstName} ${employee.lastName}`,
+                 employeeEmail: employee.email,
+                 totalTasks: employeeTasks.length,
+                 completedTasks,
+                 pendingTasks,
+                 inProgressTasks,
+                 holdTasks,
+                 tasks: employeeTasks
+             };
+         });
 
         // Sort by total tasks (descending)
         summaries.sort((a, b) => b.totalTasks - a.totalTasks);
@@ -442,6 +445,7 @@ export default function AdminTasksPage() {
                                                 <option value="Pending">Pending</option>
                                                 <option value="In Progress">In Progress</option>
                                                 <option value="Completed">Completed</option>
+                                                <option value="Hold">Hold</option>
                                             </select>
                                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                                                 <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -628,7 +632,10 @@ export default function AdminTasksPage() {
                                                 <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
                                                     In Progress
                                                 </th>
-                                                
+                                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                                    On Hold
+                                                </th>
+
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
                                                     Action
                                                 </th>
@@ -672,7 +679,12 @@ export default function AdminTasksPage() {
                                                             {employee.inProgressTasks}
                                                         </span>
                                                     </td>
-                                                    
+                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-800">
+                                                            {employee.holdTasks}
+                                                        </span>
+                                                    </td>
+
                                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                                         <button
                                                             onClick={() => handleViewEmployeeTasks(employee)}

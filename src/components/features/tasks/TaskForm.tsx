@@ -161,6 +161,7 @@ export default function TaskForm() {
                         <option value="Pending">Pending</option>
                         <option value="In Progress">In Progress</option>
                         <option value="Completed">Completed</option>
+                        <option value="Hold">Hold</option>
                     </select>
                 </div>
 

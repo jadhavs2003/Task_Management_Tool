@@ -55,8 +55,6 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
 
     if (!user) return null;
 
-    const isActive = (path: string) => pathname === path || pathname.startsWith(path + '/');
-
     const menuItems = [
         {
             id: 'profile',
@@ -127,6 +125,19 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
 
     // Combine menu items - show assign tasks for managers
     const allMenuItems = checkingManager ? menuItems : [...menuItems, ...(isManager ? managerMenuItems : [])];
+
+    const isActive = (path: string) => {
+        if (pathname === path) return true;
+        // For sub-routes, only if it's a direct sub-route and no other menu item matches more specifically
+        if (pathname.startsWith(path + '/')) {
+            const remaining = pathname.slice(path.length + 1);
+            if (!remaining.includes('/')) {
+                // It's a direct sub-route, check if there's a menu item for this exact path
+                return !allMenuItems.some(item => item.path === pathname);
+            }
+        }
+        return false;
+    };
 
     return (
         <>

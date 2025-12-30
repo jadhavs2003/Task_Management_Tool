@@ -1,20 +1,20 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 
 export interface ITask extends Document {
-    title: string;
-    description: string;
-    category: 'Development' | 'Bug Fix' | 'Testing' | 'Meeting' | 'Research' | 'Other';
-    priority: 'Low' | 'Medium' | 'High';
-    startDate: Date;
-    endDate?: Date;
-    status: 'Pending' | 'In Progress' | 'Completed' ;
-    incompleteReason?: string;
-    projectId?: mongoose.Types.ObjectId; // Optional: Associated project
-    createdBy: mongoose.Types.ObjectId;
-    assignedTo?: mongoose.Types.ObjectId; // Optional: Task assigned to an employee by admin
-    createdAt: Date;
-    updatedAt: Date;
-}
+     title: string;
+     description: string;
+     category: 'Development' | 'Bug Fix' | 'Testing' | 'Meeting' | 'Research' | 'Other';
+     priority: 'Low' | 'Medium' | 'High';
+     startDate: Date;
+     endDate?: Date;
+     status: 'Pending' | 'In Progress' | 'Completed' | 'Hold';
+     incompleteReason?: string;
+     projectId?: mongoose.Types.ObjectId; // Optional: Associated project
+     createdBy: mongoose.Types.ObjectId;
+     assignedTo?: mongoose.Types.ObjectId; // Optional: Task assigned to an employee by admin
+     createdAt: Date;
+     updatedAt: Date;
+ }
 
 const TaskSchema = new Schema<ITask>(
     {
@@ -48,7 +48,7 @@ const TaskSchema = new Schema<ITask>(
         },
         status: {
             type: String,
-            enum: ['Pending', 'In Progress', 'Completed'],
+            enum: ['Pending', 'In Progress', 'Completed', 'Hold'],
             default: 'Pending',
         },
         incompleteReason: {

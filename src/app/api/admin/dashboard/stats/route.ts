@@ -26,25 +26,27 @@ export async function GET(request: NextRequest) {
         await connectDB();
 
         // Fetch all statistics in parallel for better performance
-        const [
-            totalEmployees,
-            activeEmployees,
-            totalTasks,
-            pendingTasks,
-            inProgressTasks,
-            completedTasks,
-            recentEmployees,
-            recentTasks
-        ] = await Promise.all([
-            // Employee statistics
-            User.countDocuments({ role: 'employee' }),
-            User.countDocuments({ role: 'employee', isActive: true }),
+         const [
+             totalEmployees,
+             activeEmployees,
+             totalTasks,
+             pendingTasks,
+             inProgressTasks,
+             completedTasks,
+             holdTasks,
+             recentEmployees,
+             recentTasks
+         ] = await Promise.all([
+             // Employee statistics
+             User.countDocuments({ role: 'employee' }),
+             User.countDocuments({ role: 'employee', isActive: true }),
 
-            // Task statistics
-            Task.countDocuments({}),
-            Task.countDocuments({ status: 'Pending' }),
-            Task.countDocuments({ status: 'In Progress' }),
-            Task.countDocuments({ status: 'Completed' }),
+             // Task statistics
+             Task.countDocuments({}),
+             Task.countDocuments({ status: 'Pending' }),
+             Task.countDocuments({ status: 'In Progress' }),
+             Task.countDocuments({ status: 'Completed' }),
+             Task.countDocuments({ status: 'Hold' }),
 
             // Recent employees (last 5)
             User.find({ role: 'employee' })
@@ -82,6 +84,7 @@ export async function GET(request: NextRequest) {
                         pending: pendingTasks,
                         inProgress: inProgressTasks,
                         completed: completedTasks,
+                        hold: holdTasks,
                         completionRate,
                     },
                     recent: {

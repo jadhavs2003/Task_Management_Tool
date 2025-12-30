@@ -33,18 +33,20 @@ export async function GET(request: NextRequest) {
         await connectDB();
 
         // Fetch all task statistics for the logged-in employee in parallel
-        const [
-            totalTasks,
-            pendingTasks,
-            inProgressTasks,
-            completedTasks,
-            recentTasks
-        ] = await Promise.all([
-            // Task statistics for this employee
-            Task.countDocuments({ createdBy: user.userId }),
-            Task.countDocuments({ createdBy: user.userId, status: 'Pending' }),
-            Task.countDocuments({ createdBy: user.userId, status: 'In Progress' }),
-            Task.countDocuments({ createdBy: user.userId, status: 'Completed' }),
+         const [
+             totalTasks,
+             pendingTasks,
+             inProgressTasks,
+             completedTasks,
+             holdTasks,
+             recentTasks
+         ] = await Promise.all([
+             // Task statistics for this employee
+             Task.countDocuments({ createdBy: user.userId }),
+             Task.countDocuments({ createdBy: user.userId, status: 'Pending' }),
+             Task.countDocuments({ createdBy: user.userId, status: 'In Progress' }),
+             Task.countDocuments({ createdBy: user.userId, status: 'Completed' }),
+             Task.countDocuments({ createdBy: user.userId, status: 'Hold' }),
 
             // Recent tasks (last 5)
             Task.find({ createdBy: user.userId })
@@ -69,6 +71,7 @@ export async function GET(request: NextRequest) {
                         pending: pendingTasks,
                         inProgress: inProgressTasks,
                         completed: completedTasks,
+                        hold: holdTasks,
                         completionRate,
                     },
                     recent: {
