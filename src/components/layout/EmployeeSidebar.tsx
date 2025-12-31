@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import React, { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { User } from '@/hooks/useUser';
 
@@ -13,9 +12,6 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
     const pathname = usePathname();
     const router = useRouter();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [isManager, setIsManager] = useState(false);
-    const [checkingManager, setCheckingManager] = useState(true);
-
     const toggleSidebar = () => {
         setIsSidebarOpen(!isSidebarOpen);
     };
@@ -24,34 +20,6 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
         router.push(path);
         setIsSidebarOpen(false);
     };
-
-    // Check if user is a manager (has subordinates)
-    useEffect(() => {
-        const checkIfManager = async () => {
-            if (!user) {
-                setCheckingManager(false);
-                return;
-            }
-
-            try {
-                const response = await fetch('/api/manager/is-manager');
-                const data = await response.json();
-
-                if (data.success && data.data.isManager) {
-                    setIsManager(true);
-                } else {
-                    setIsManager(false);
-                }
-            } catch (error) {
-                console.error('Error checking manager status:', error);
-                setIsManager(false);
-            } finally {
-                setCheckingManager(false);
-            }
-        };
-
-        checkIfManager();
-    }, [user]);
 
     if (!user) return null;
 
@@ -86,16 +54,7 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
                 </svg>
             ),
         },
-        {
-            id: 'assigned-tasks',
-            label: 'Assigned Tasks',
-            path: '/employee/assigned-tasks',
-            icon: (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-            ),
-        },
+
         // Added Create Task under "My Tasks" concept
         {
             id: 'create-task',
@@ -109,22 +68,10 @@ const EmployeeSidebar: React.FC<EmployeeSidebarProps> = ({ user }) => {
         },
     ];
 
-    // Add "Assign Tasks" menu item for managers only
-    const managerMenuItems = [
-        {
-            id: 'assign-tasks',
-            label: 'Assign Tasks',
-            path: '/employee/assign-tasks',
-            icon: (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                </svg>
-            ),
-        },
-    ];
 
-    // Combine menu items - show assign tasks for managers
-    const allMenuItems = checkingManager ? menuItems : [...menuItems, ...(isManager ? managerMenuItems : [])];
+
+    // Combine menu items
+    const allMenuItems = menuItems;
 
     const isActive = (path: string) => {
         if (pathname === path) return true;

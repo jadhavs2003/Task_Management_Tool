@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
             endDate,
             status,
             incompleteReason,
+            projectId,
+            assignedTo,
         } = body;
 
         // Basic validation
@@ -47,6 +49,8 @@ export async function POST(req: NextRequest) {
             status: status || 'Pending',
             incompleteReason,
             createdBy: user.userId,
+            projectId: projectId || undefined,
+            assignedTo: assignedTo || undefined,
         });
 
         return NextResponse.json(

@@ -28,7 +28,13 @@ export async function PATCH(
         // Incomplete reason is optional for Pending status
 
         const updatedTask = await Task.findOneAndUpdate(
-            { _id: id, createdBy: user.userId },
+            {
+                _id: id,
+                $or: [
+                    { createdBy: user.userId },
+                    { assignedTo: user.userId }
+                ]
+            },
             {
                 $set: {
                     ...(status && { status }),

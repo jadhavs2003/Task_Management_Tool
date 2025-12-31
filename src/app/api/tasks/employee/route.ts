@@ -17,9 +17,17 @@ export async function GET(req: NextRequest) {
         }
 
         // Fetch tasks for the logged-in user
-        const tasks = await Task.find({ createdBy: user.userId })
+        // Show tasks created by me ONLY IF they are not assigned to someone else
+        const tasks = await Task.find({
+            createdBy: user.userId,
+            $or: [
+                { assignedTo: { $exists: false } },
+                { assignedTo: null },
+                { assignedTo: user.userId }
+            ]
+        })
             .sort({ startDate: -1 })
-            .exec(); // Explicitly execute to get the documents
+            .exec();
 
         // Group tasks by date
         const groupedTasks: Record<string, ITask[]> = {

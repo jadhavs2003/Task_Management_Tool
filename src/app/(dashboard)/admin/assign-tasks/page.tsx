@@ -236,6 +236,32 @@ export default function AssignTasksPage() {
             {/* Task Assignment Form */}
             <div className="bg-white rounded-xl shadow-lg p-6 lg:p-8">
                 <form onSubmit={handleSubmit} className="space-y-6">
+
+                    {/* Project Selection */}
+                    <div>
+                        <label htmlFor="projectId" className="block text-sm font-semibold text-gray-700 mb-2">
+                            Project
+                        </label>
+                        {projectsLoading ? (
+                            <div className="text-gray-500 text-sm">Loading projects...</div>
+                        ) : (
+                            <select
+                                id="projectId"
+                                name="projectId"
+                                value={formData.projectId}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                            >
+                                <option value="">Select a Project </option>
+                                {projects.map((project) => (
+                                    <option key={project._id} value={project._id}>
+                                        {project.title}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </div>
+
                     {/* Employee Selection */}
                     <div>
                         <label htmlFor="employeeId" className="block text-sm font-semibold text-gray-700 mb-2">
@@ -265,31 +291,7 @@ export default function AssignTasksPage() {
                             </select>
                         )}
                     </div>
-
-                    {/* Project Selection */}
-                    <div>
-                        <label htmlFor="projectId" className="block text-sm font-semibold text-gray-700 mb-2">
-                            Project
-                        </label>
-                        {projectsLoading ? (
-                            <div className="text-gray-500 text-sm">Loading projects...</div>
-                        ) : (
-                            <select
-                                id="projectId"
-                                name="projectId"
-                                value={formData.projectId}
-                                onChange={handleInputChange}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
-                            >
-                                <option value="">Select a Project </option>
-                                {projects.map((project) => (
-                                    <option key={project._id} value={project._id}>
-                                        {project.title}
-                                    </option>
-                                ))}
-                            </select>
-                        )}
-                    </div>
+                                  
 
                     {/* Task Title */}
                     <div>

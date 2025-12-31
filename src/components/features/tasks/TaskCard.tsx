@@ -5,6 +5,7 @@ import { ITask } from '@/models/Task'; // We'll just use the interface structure
 // We can't import Mongoose model in client component easily due to edge cases, so let's define Interface locally or in types
 // Actually I should have a shared type file. I'll define a local interface for now or use the one from api response.
 
+// Update interface if needed, or just add prop
 export interface TaskType {
     _id: string;
     title: string;
@@ -15,11 +16,13 @@ export interface TaskType {
     endDate?: string;
     status: string;
     incompleteReason?: string;
+    isAssigned?: boolean; // Added optional property
 }
 
 interface TaskCardProps {
     task: TaskType;
     onUpdate: (task: TaskType) => void;
+    isAssigned?: boolean;
 }
 
 const getPriorityColor = (priority: string) => {
@@ -32,16 +35,16 @@ const getPriorityColor = (priority: string) => {
 };
 
 const getStatusColor = (status: string) => {
-     switch (status) {
-         case 'Completed': return 'bg-green-100 text-green-800';
-         case 'In Progress': return 'bg-blue-100 text-blue-800';
-         case 'Pending': return 'bg-gray-100 text-gray-800';
-         case 'Hold': return 'bg-orange-100 text-orange-800';
-         default: return 'bg-gray-100 text-gray-800';
-     }
- };
+    switch (status) {
+        case 'Completed': return 'bg-green-100 text-green-800';
+        case 'In Progress': return 'bg-blue-100 text-blue-800';
+        case 'Pending': return 'bg-gray-100 text-gray-800';
+        case 'Hold': return 'bg-orange-100 text-orange-800';
+        default: return 'bg-gray-100 text-gray-800';
+    }
+};
 
-export default function TaskCard({ task, onUpdate }: TaskCardProps) {
+export default function TaskCard({ task, onUpdate, isAssigned }: TaskCardProps) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [editStatus, setEditStatus] = useState(task.status);
@@ -84,13 +87,21 @@ export default function TaskCard({ task, onUpdate }: TaskCardProps) {
             <div className="p-4">
                 <div className="flex justify-between items-start mb-2">
                     <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
                             <span className={`text-xs px-2 py-0.5 rounded-full border ${getPriorityColor(task.priority)} font-medium`}>
                                 {task.priority}
                             </span>
                             <span className="text-xs text-gray-500 border border-gray-200 px-2 py-0.5 rounded-full">
                                 {task.category}
                             </span>
+                            {(isAssigned || task.isAssigned) && (
+                                <span className="text-xs bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1">
+                                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+                                    </svg>
+                                    Assigned by Admin
+                                </span>
+                            )}
                         </div>
                         <h3 className="font-semibold text-gray-900 text-lg leading-tight">
                             {!showFullTitle && task.title.length > 60

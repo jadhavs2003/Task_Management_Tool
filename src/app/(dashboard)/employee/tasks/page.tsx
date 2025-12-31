@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import TaskCard, { TaskType } from '@/components/features/tasks/TaskCard';
+import AssignTaskModal from '@/components/features/tasks/AssignTaskModal';
 import * as XLSX from 'xlsx';
 
 type GroupedTasks = {
@@ -13,9 +14,14 @@ type GroupedTasks = {
 };
 
 export default function EmployeeTasksPage() {
-    const [tasks, setTasks] = useState<GroupedTasks | null>(null);
+    // Single state for all consolidated tasks
+    const [allTasks, setAllTasks] = useState<GroupedTasks | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+    // Manager Logic
+    const [isManager, setIsManager] = useState(false);
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
 
     // Search and filter state
     const [searchQuery, setSearchQuery] = useState('');
@@ -23,13 +29,79 @@ export default function EmployeeTasksPage() {
     const [priorityFilter, setPriorityFilter] = useState<string>('All');
 
     useEffect(() => {
-        const fetchTasks = async () => {
+        const fetchAllTasks = async () => {
+            // We want to fetch both and merge them
             try {
-                const res = await fetch('/api/tasks/employee');
-                const data = await res.json();
-                if (data.success) {
-                    setTasks(data.data);
+                const [employeeRes, assignedRes] = await Promise.all([
+                    fetch('/api/tasks/employee'),
+                    fetch('/api/tasks/assigned')
+                ]);
+
+                const employeeData = await employeeRes.json();
+                const assignedData = await assignedRes.json();
+
+                // Helper to flatten grouped tasks
+                const flattenTasks = (grouped: GroupedTasks): TaskType[] => {
+                    if (!grouped) return [];
+                    return [
+                        ...grouped.today,
+                        ...grouped.yesterday,
+                        ...Object.values(grouped.others).flat()
+                    ];
+                };
+
+                let myTasks: TaskType[] = [];
+                let assignedTasks: TaskType[] = [];
+
+                if (employeeData.success && employeeData.data) {
+                    myTasks = flattenTasks(employeeData.data);
                 }
+
+                if (assignedData.success && assignedData.data) {
+                    // Mark these as assigned
+                    const flatAssigned = flattenTasks(assignedData.data);
+                    assignedTasks = flatAssigned.map(t => ({ ...t, isAssigned: true }));
+                }
+
+                const merged = [...myTasks, ...assignedTasks];
+
+                // Now re-group them by date logic to match the UI expectation
+                // We'll perform local grouping since we destroyed the server grouping to merge
+                const grouped: GroupedTasks = {
+                    today: [],
+                    yesterday: [],
+                    others: {}
+                };
+
+                const todayStr = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+                merged.forEach(task => {
+                    const taskDate = new Date(task.startDate).toISOString().split('T')[0];
+                    if (taskDate === todayStr) {
+                        grouped.today.push(task);
+                    } else if (taskDate === yesterdayStr) {
+                        grouped.yesterday.push(task);
+                    } else {
+                        // For others, we might want the key to be the locale string as used in API or consistent format
+                        // The original API returned date string keys like '12/10/2023' or '2023-10-12'. 
+                        // Let's assume LocaleDateString for display keys
+                        const displayDate = new Date(task.startDate).toLocaleDateString('en-GB');
+                        if (!grouped.others[displayDate]) {
+                            grouped.others[displayDate] = [];
+                        }
+                        grouped.others[displayDate].push(task);
+                    }
+                });
+
+                // Sort 'others' by date effectively? The keys are strings, but we sort them on render. 
+                // We should sort the arrays inside too, maybe by priority or specific time if available.
+                // For now, let's trust the render sort.
+
+                setAllTasks(grouped);
+
             } catch (error) {
                 console.error('Failed to fetch tasks', error);
             } finally {
@@ -37,7 +109,20 @@ export default function EmployeeTasksPage() {
             }
         };
 
-        fetchTasks();
+        const checkManagerStatus = async () => {
+            try {
+                const response = await fetch('/api/manager/is-manager');
+                const data = await response.json();
+                if (data.success && data.data.isManager) {
+                    setIsManager(true);
+                }
+            } catch (error) {
+                console.error('Error checking manager status', error);
+            }
+        };
+
+        fetchAllTasks();
+        checkManagerStatus();
     }, [refreshTrigger]);
 
     const handleTaskUpdate = () => {
@@ -47,22 +132,22 @@ export default function EmployeeTasksPage() {
 
     // Export to Excel function with enhanced formatting
     const handleExportToExcel = () => {
-        if (!tasks) return;
+        if (!allTasks) return;
 
         // Flatten all tasks into a single array
-        const allTasks: TaskType[] = [
-            ...tasks.today,
-            ...tasks.yesterday,
-            ...Object.values(tasks.others).flat()
+        const tasksToExport: TaskType[] = [
+            ...allTasks.today,
+            ...allTasks.yesterday,
+            ...Object.values(allTasks.others).flat()
         ];
 
-        if (allTasks.length === 0) {
+        if (tasksToExport.length === 0) {
             alert('No tasks available to export');
             return;
         }
 
-        // Sort tasks by start date (newest first) to ensure tasks with same date are consecutive
-        const sortedTasks = [...allTasks].sort((a, b) => {
+        // Sort tasks by start date (newest first)
+        const sortedTasks = [...tasksToExport].sort((a, b) => {
             return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
         });
 
@@ -78,8 +163,8 @@ export default function EmployeeTasksPage() {
 
         // Build Excel data with enhanced formatting
         const excelData: any[] = [];
-        // Column order: Task Date first, then S.No
-        const columnHeaders = ['Task Date', 'S.No', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
+        // Column order
+        const columnHeaders = ['Task Date', 'S.No', 'Type', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
         // Add header row
         const headerRow: any = {};
@@ -88,7 +173,7 @@ export default function EmployeeTasksPage() {
         });
         excelData.push(headerRow);
 
-        // Add empty row after header for better readability
+        // Add empty row
         const emptyRow: any = {};
         columnHeaders.forEach(header => {
             emptyRow[header] = '';
@@ -107,8 +192,9 @@ export default function EmployeeTasksPage() {
 
             tasksInGroup.forEach((task, taskIndex) => {
                 const row: any = {
-                    'Task Date': taskIndex === 0 ? dateKey : '', // Show date only for first task in group
-                    'S.No': taskIndex + 1, // Date-wise serial number (resets for each date)
+                    'Task Date': taskIndex === 0 ? dateKey : '',
+                    'S.No': taskIndex + 1,
+                    'Type': task.isAssigned ? 'Assigned By Admin' : 'My Task',
                     'Task Title': task.title,
                     'Task Description': task.description,
                     'Category': task.category,
@@ -121,66 +207,53 @@ export default function EmployeeTasksPage() {
                 excelData.push(row);
             });
 
-            // Add empty row between date groups (except after the last group)
             if (groupIndex < dateKeys.length - 1) {
                 excelData.push(emptyRow);
             }
         });
 
-        // Create worksheet from the structured data
         const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Employee Tasks');
 
-        // Set column widths for better readability
         const columnWidths = [
-            { wch: 12 }, // Task Date
-            { wch: 6 },  // S.No
-            { wch: 25 }, // Task Title
-            { wch: 40 }, // Task Description
-            { wch: 15 }, // Category
-            { wch: 10 }, // Priority
-            { wch: 12 }, // Start Date
-            { wch: 12 }, // End Date
-            { wch: 12 }, // Status
-            { wch: 30 }  // Incomplete Reason
+            { wch: 12 },
+            { wch: 6 },
+            { wch: 15 }, // Type
+            { wch: 25 },
+            { wch: 40 },
+            { wch: 15 },
+            { wch: 10 },
+            { wch: 12 },
+            { wch: 12 },
+            { wch: 12 },
+            { wch: 30 }
         ];
         worksheet['!cols'] = columnWidths;
 
-        // Generate filename with current date
         const currentDate = new Date().toISOString().split('T')[0];
         const filename = `Employee_Tasks_${currentDate}.xlsx`;
-
-        // Download the file
         XLSX.writeFile(workbook, filename);
     };
 
-    // Filter tasks based on search query, status, and priority
     const filterTasks = (taskList: TaskType[]): TaskType[] => {
         return taskList.filter(task => {
-            // Search filter (case-insensitive)
             const matchesSearch = searchQuery.trim() === '' ||
                 task.title.toLowerCase().includes(searchQuery.toLowerCase());
-
-            // Status filter
             const matchesStatus = statusFilter === 'All' || task.status === statusFilter;
-
-            // Priority filter
             const matchesPriority = priorityFilter === 'All' || task.priority === priorityFilter;
-
             return matchesSearch && matchesStatus && matchesPriority;
         });
     };
 
-    // Apply filters to all task groups
     const filteredTasks = useMemo(() => {
-        if (!tasks) return null;
+        if (!allTasks) return null;
 
-        const filteredToday = filterTasks(tasks.today);
-        const filteredYesterday = filterTasks(tasks.yesterday);
+        const filteredToday = filterTasks(allTasks.today);
+        const filteredYesterday = filterTasks(allTasks.yesterday);
 
         const filteredOthers: Record<string, TaskType[]> = {};
-        Object.entries(tasks.others).forEach(([date, taskList]) => {
+        Object.entries(allTasks.others).forEach(([date, taskList]) => {
             const filtered = filterTasks(taskList);
             if (filtered.length > 0) {
                 filteredOthers[date] = filtered;
@@ -192,7 +265,7 @@ export default function EmployeeTasksPage() {
             yesterday: filteredYesterday,
             others: filteredOthers
         };
-    }, [tasks, searchQuery, statusFilter, priorityFilter]);
+    }, [allTasks, searchQuery, statusFilter, priorityFilter]);
 
     if (loading) {
         return (
@@ -200,9 +273,8 @@ export default function EmployeeTasksPage() {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
             </div>
         );
-    } // END: loading
+    }
 
-    // Helper to render a section
     const renderSection = (title: string, list: TaskType[], isDateKey: boolean = false) => {
         if (!list || list.length === 0) return null;
         return (
@@ -212,17 +284,22 @@ export default function EmployeeTasksPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {list.map(task => (
-                        <TaskCard key={task._id} task={task} onUpdate={handleTaskUpdate} />
+                        <TaskCard
+                            key={task._id}
+                            task={task}
+                            onUpdate={handleTaskUpdate}
+                            isAssigned={task.isAssigned}
+                        />
                     ))}
                 </div>
             </div>
         );
     };
 
-    const hasTasks = tasks && (
-        tasks.today.length > 0 ||
-        tasks.yesterday.length > 0 ||
-        Object.keys(tasks.others).length > 0
+    const hasTasks = allTasks && (
+        allTasks.today.length > 0 ||
+        allTasks.yesterday.length > 0 ||
+        Object.keys(allTasks.others).length > 0
     );
 
     const hasFilteredTasks = filteredTasks && (
@@ -241,19 +318,32 @@ export default function EmployeeTasksPage() {
                         My Tasks
                     </h1>
                     <p className="text-gray-600 mt-2">
-                        Manage your daily tasks and track progress.
+                        Manage your daily tasks and assignments.
                     </p>
                 </div>
-                <button
-                    onClick={handleExportToExcel}
-                    disabled={!hasTasks}
-                    className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
-                >
-                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Export to Excel
-                </button>
+                <div className="flex gap-2">
+                    {isManager && (
+                        <button
+                            onClick={() => setIsAssignModalOpen(true)}
+                            className="inline-flex items-center justify-center px-6 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-200"
+                        >
+                            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Assign Task
+                        </button>
+                    )}
+                    <button
+                        onClick={handleExportToExcel}
+                        disabled={!hasTasks}
+                        className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
+                    >
+                        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export to Excel
+                    </button>
+                </div>
             </div>
 
             {/* Search and Filter Section */}
@@ -377,7 +467,7 @@ export default function EmployeeTasksPage() {
                         </svg>
                     </div>
                     <h3 className="text-lg font-medium text-gray-900">No tasks found</h3>
-                    <p className="text-gray-500 mt-1">You don't have any tasks assigned yet.</p>
+                    <p className="text-gray-500 mt-1">You don't have any tasks created or assigned yet.</p>
                 </div>
             ) : !hasFilteredTasks ? (
                 <div className="text-center py-16 bg-white rounded-xl shadow-sm border border-gray-100">
@@ -403,15 +493,27 @@ export default function EmployeeTasksPage() {
                 </div>
             ) : (
                 <>
-                    {renderSection('Today', filteredTasks!.today)}
-                    {renderSection('Yesterday', filteredTasks!.yesterday)}
-                    {/* Others - Grouped by Date */}
-                    {Object.entries(filteredTasks!.others)
-                        .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime()) // Sort by newest date
-                        .map(([date, list]) => renderSection(date, list, true))
-                    }
+                    {/* Consolidate All Tasks */}
+                    {filteredTasks && (
+                        <>
+                            {renderSection('Today', filteredTasks.today)}
+                            {renderSection('Yesterday', filteredTasks.yesterday)}
+                            {Object.entries(filteredTasks.others)
+                                .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime())
+                                .map(([date, list]) => renderSection(date, list, true))
+                            }
+                        </>
+                    )}
                 </>
             )}
+
+            <AssignTaskModal
+                isOpen={isAssignModalOpen}
+                onClose={() => setIsAssignModalOpen(false)}
+                onSuccess={() => {
+                    setRefreshTrigger(prev => prev + 1);
+                }}
+            />
         </div>
     );
 }

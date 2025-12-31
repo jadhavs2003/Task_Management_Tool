@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
         const tasks = await Task.find({})
             .sort({ startDate: -1 })
             .populate('createdBy', 'firstName lastName email')
+            .populate('assignedTo', 'firstName lastName email')
             .lean();
 
         // Group tasks by date (same logic as employee tasks)

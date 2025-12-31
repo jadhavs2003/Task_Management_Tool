@@ -13,6 +13,7 @@ interface User {
     lastName: string;
 }
 
+// Update Task interface
 interface Task {
     _id: string;
     title: string;
@@ -28,19 +29,24 @@ interface Task {
         lastName: string;
         email: string;
     };
+    assignedTo?: {
+        firstName: string;
+        lastName: string;
+        email: string;
+    };
 }
 
 interface EmployeeTaskSummary {
-     employeeId: string;
-     employeeName: string;
-     employeeEmail: string;
-     totalTasks: number;
-     completedTasks: number;
-     pendingTasks: number;
-     inProgressTasks: number;
-     holdTasks: number;
-     tasks: Task[];
- }
+    employeeId: string;
+    employeeName: string;
+    employeeEmail: string;
+    totalTasks: number;
+    completedTasks: number;
+    pendingTasks: number;
+    inProgressTasks: number;
+    holdTasks: number;
+    tasks: Task[];
+}
 
 interface GroupedTasks {
     today: Task[];
@@ -124,12 +130,15 @@ export default function AdminTasksPage() {
             ...Object.values(tasks.others).flat()
         ];
 
-        // Group tasks by employee
+        // Group tasks by employee (Assignee takes precedence, otherwise Creator)
         const employeeMap = new Map<string, Task[]>();
 
         allTasks.forEach(task => {
-            if (task.createdBy) {
-                const employeeKey = task.createdBy.email; // Use email as unique key
+            // Determine who this task belongs to: Assignee > Creator
+            const owner = task.assignedTo || task.createdBy;
+
+            if (owner) {
+                const employeeKey = owner.email; // Use email as unique key
                 if (!employeeMap.has(employeeKey)) {
                     employeeMap.set(employeeKey, []);
                 }
@@ -138,25 +147,31 @@ export default function AdminTasksPage() {
         });
 
         // Create summaries
-         const summaries: EmployeeTaskSummary[] = Array.from(employeeMap.entries()).map(([email, employeeTasks]) => {
-             const employee = employeeTasks[0].createdBy!;
-             const completedTasks = employeeTasks.filter(t => t.status === 'Completed').length;
-             const pendingTasks = employeeTasks.filter(t => t.status === 'Pending').length;
-             const inProgressTasks = employeeTasks.filter(t => t.status === 'In Progress').length;
-             const holdTasks = employeeTasks.filter(t => t.status === 'Hold').length;
+        const summaries: EmployeeTaskSummary[] = Array.from(employeeMap.entries()).map(([email, employeeTasks]) => {
+            // Find owner info from one of the tasks
+            const sampleTask = employeeTasks[0];
+            const owner = (sampleTask.assignedTo && sampleTask.assignedTo.email === email)
+                ? sampleTask.assignedTo
+                : sampleTask.createdBy!;
 
-             return {
-                 employeeId: email, // Using email as ID for simplicity
-                 employeeName: `${employee.firstName} ${employee.lastName}`,
-                 employeeEmail: employee.email,
-                 totalTasks: employeeTasks.length,
-                 completedTasks,
-                 pendingTasks,
-                 inProgressTasks,
-                 holdTasks,
-                 tasks: employeeTasks
-             };
-         });
+            const completedTasks = employeeTasks.filter(t => t.status === 'Completed').length;
+            const pendingTasks = employeeTasks.filter(t => t.status === 'Pending').length;
+            const inProgressTasks = employeeTasks.filter(t => t.status === 'In Progress').length;
+            const holdTasks = employeeTasks.filter(t => t.status === 'Hold').length;
+
+            return {
+                employeeId: email, // Using email as ID for simplicity
+                employeeName: `${owner.firstName} ${owner.lastName}`,
+                employeeEmail: owner.email,
+                totalTasks: employeeTasks.length,
+                completedTasks,
+                pendingTasks,
+                inProgressTasks,
+                holdTasks,
+                tasks: employeeTasks
+            };
+        });
+
 
         // Sort by total tasks (descending)
         summaries.sort((a, b) => b.totalTasks - a.totalTasks);
