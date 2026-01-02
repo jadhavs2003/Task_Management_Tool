@@ -270,9 +270,7 @@ export default function AdminEmployeesPage() {
                                                         <div className="text-sm font-semibold text-gray-900">
                                                             {employee.fullName}
                                                         </div>
-                                                        <div className="text-xs text-gray-500 font-mono">
-                                                            ID: {employee.userId.substring(0, 8)}...
-                                                        </div>
+                                                        
                                                     </div>
                                                 </div>
                                             </td>

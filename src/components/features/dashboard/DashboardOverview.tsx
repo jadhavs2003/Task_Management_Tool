@@ -116,14 +116,14 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
             </div>
 
             {/* Stats Cards - Employee & Task Overview */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-                {/* Total Employees */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                {/* employees */}
                 <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-600 transform hover:scale-105 transition-all duration-200">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-gray-600 text-sm font-medium">Total Employees</p>
                             <p className="text-3xl font-bold text-gray-900 mt-2">{stats.employees.total}</p>
-                            <p className="text-xs text-green-600 mt-1">{stats.employees.active} active</p>
+                            {/* <p className="text-xs text-green-600 mt-1">{stats.employees.active} active</p> */}
                         </div>
                         <div className="bg-green-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -139,7 +139,7 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                         <div>
                             <p className="text-gray-600 text-sm font-medium">Total Tasks</p>
                             <p className="text-3xl font-bold text-gray-900 mt-2">{stats.tasks.total}</p>
-                            <p className="text-xs text-blue-600 mt-1">{stats.tasks.completionRate}% completed</p>
+                            {/* <p className="text-xs text-blue-600 mt-1">{stats.tasks.completionRate}% completed</p> */}
                         </div>
                         <div className="bg-blue-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -155,7 +155,7 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                         <div>
                             <p className="text-gray-600 text-sm font-medium">In Progress</p>
                             <p className="text-3xl font-bold text-gray-900 mt-2">{stats.tasks.inProgress}</p>
-                            <p className="text-xs text-yellow-600 mt-1">{stats.tasks.pending} pending</p>
+                            {/* <p className="text-xs text-yellow-600 mt-1">{stats.tasks.pending} pending</p> */}
                         </div>
                         <div className="bg-yellow-100 rounded-full p-3">
                             <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -179,6 +179,36 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                         </div>
                     </div>
                 </div>
+
+                {/* Pending Tasks */}
+                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-gray-600 transform hover:scale-105 transition-all duration-200">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <p className="text-gray-600 text-sm font-medium">Pending</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-2">{stats.tasks.pending}</p>
+                        </div>
+                        <div className="bg-gray-100 rounded-full p-3">
+                            <svg className="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                {/* On Hold Tasks */}
+                <div className="bg-white rounded-xl shadow-lg p-6 border-l-4 border-orange-600 transform hover:scale-105 transition-all duration-200">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <p className="text-gray-600 text-sm font-medium">On Hold</p>
+                            <p className="text-3xl font-bold text-gray-900 mt-2">{stats.tasks.hold}</p>
+                        </div>
+                        <div className="bg-orange-100 rounded-full p-3">
+                            <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {/* Recent Activity Section */}
@@ -187,7 +217,7 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                 <div className="bg-white rounded-xl shadow-lg p-6">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-xl font-bold text-gray-900">Recent Employees</h2>
-                        <Link href="#" className="text-sm text-green-600 hover:text-green-700 font-medium">
+                        <Link href="/admin/employees" className="text-sm text-green-600 hover:text-green-700 font-medium">
                             View All →
                         </Link>
                     </div>
@@ -222,7 +252,7 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                 <div className="bg-white rounded-xl shadow-lg p-6">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-xl font-bold text-gray-900">Recent Tasks</h2>
-                        <Link href="#" className="text-sm text-green-600 hover:text-green-700 font-medium">
+                        <Link href="/admin/tasks" className="text-sm text-green-600 hover:text-green-700 font-medium">
                             View All →
                         </Link>
                     </div>
@@ -235,9 +265,9 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                                     <div className="flex items-start justify-between mb-2">
                                         <h3 className="text-sm font-semibold text-gray-900 flex-1">{task.title}</h3>
                                         <span className={`text-xs px-2 py-1 rounded-full font-medium ml-2 ${task.status === 'Completed' ? 'bg-green-100 text-green-800' :
-                                                task.status === 'In Progress' ? 'bg-blue-100 text-blue-800' :
+                                            task.status === 'In Progress' ? 'bg-blue-100 text-blue-800' :
                                                 task.status === 'Hold' ? 'bg-orange-100 text-orange-800' :
-                                                        'bg-gray-100 text-gray-800'
+                                                    'bg-gray-100 text-gray-800'
                                             }`}>
                                             {task.status}
                                         </span>
@@ -254,7 +284,7 @@ export default function DashboardOverview({ user }: DashboardOverviewProps) {
                 </div>
             </div>
 
-            
+
         </>
     );
 }

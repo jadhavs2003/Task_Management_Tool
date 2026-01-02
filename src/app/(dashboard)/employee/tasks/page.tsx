@@ -322,7 +322,7 @@ export default function EmployeeTasksPage() {
                     </p>
                 </div>
                 <div className="flex gap-2">
-                    {isManager && (
+                    {/* {isManager && (
                         <button
                             onClick={() => setIsAssignModalOpen(true)}
                             className="inline-flex items-center justify-center px-6 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-200"
@@ -332,7 +332,7 @@ export default function EmployeeTasksPage() {
                             </svg>
                             Assign Task
                         </button>
-                    )}
+                    )} */}
                     <button
                         onClick={handleExportToExcel}
                         disabled={!hasTasks}
