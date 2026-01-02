@@ -101,55 +101,46 @@ export default function ProfilePage() {
 
     return (
         <div className="max-w-6xl mx-auto space-y-6">
-            {/* Page Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                        My Profile
-                    </h1>
-                    <p className="text-gray-600 mt-1">Manage your personal information</p>
-                </div>
-            </div>
+            
 
             {/* Profile Card */}
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
                 {/* Cover Image with Gradient */}
-                <div className="h-32 bg-gradient-to-r from-green-500 via-teal-500 to-emerald-500 relative">
-                    <div className="absolute inset-0 bg-black opacity-10"></div>
+                <div className="h-48 bg-gradient-to-r from-green-500 via-teal-500 to-emerald-500 relative">
+                    <div className="absolute inset-0 bg-black opacity-10"> </div>
                     <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
-                </div>
-
-                {/* Profile Content */}
-                <div className="relative px-6 pb-6">
-                    {/* Avatar */}
-                    <div className="flex flex-col sm:flex-row items-center sm:items-end -mt-16 mb-6">
-                        <div className="relative group">
+                    {/* Avatar and Name */}
+                    <div className="absolute inset-0 flex items-center px-6">
+                        <div className="relative group ml-12">
                             <div className="w-32 h-32 bg-gradient-to-br from-green-400 via-teal-400 to-emerald-400 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-2xl ring-4 ring-white">
                                 {getInitials()}
                             </div>
                             <div className="absolute inset-0 rounded-full bg-gradient-to-br from-green-600 to-teal-600 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
                         </div>
-
-                        <div className="sm:ml-6 mt-4 sm:mt-0 text-center sm:text-left flex-1">
-                            <h2 className="text-3xl font-bold text-gray-900">{getFullName()}</h2>
-                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mt-2">
-                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                        <div className="flex-1 ml-48 text-center text-white">
+                            <h2 className="text-3xl font-bold">{getFullName()}</h2>
+                            <div className="flex justify-center gap-3 mt-2">
+                                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-white/20 text-white backdrop-blur-sm">
                                     <svg className="w-4 h-4 mr-1.5" fill="currentColor" viewBox="0 0 20 20">
                                         <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
                                     </svg>
                                     {profile.role.charAt(0).toUpperCase() + profile.role.slice(1)}
                                 </span>
                                 <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${profile.isActive
-                                        ? 'bg-emerald-100 text-emerald-800'
+                                        ? 'bg-white/20 text-white'
                                         : 'bg-red-100 text-red-800'
-                                    }`}>
-                                    <span className={`w-2 h-2 rounded-full mr-1.5 ${profile.isActive ? 'bg-emerald-500' : 'bg-red-500'
+                                    } backdrop-blur-sm`}>
+                                    <span className={`w-2 h-2 rounded-full mr-1.5 ${profile.isActive ? 'bg-white' : 'bg-red-500'
                                         }`}></span>
                                     {profile.isActive ? 'Active' : 'Inactive'}
                                 </span>
                             </div>
                         </div>
                     </div>
+                </div>
+
+                {/* Profile Content */}
+                <div className="relative px-6 pb-6">
 
                     {/* Profile Information Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
