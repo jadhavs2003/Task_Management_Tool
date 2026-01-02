@@ -255,7 +255,7 @@ export default function AdminTasksPage() {
             }
 
             const excelData: Record<string, string | number>[] = [];
-            const columnHeaders = ['S.No', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
+            const columnHeaders = ['Task Date', 'Sr.No', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
             // Add header row
             const headerRow: Record<string, string> = {};
@@ -287,9 +287,26 @@ export default function AdminTasksPage() {
                 new Date(b.startDate).getTime() - new Date(a.startDate).getTime()
             );
 
-            sortedTasks.forEach((task, index) => {
+            let currentTaskDate = '';
+            let localSrNo = 0;
+
+            sortedTasks.forEach((task) => {
+                const taskDate = new Date(task.startDate).toLocaleDateString('en-GB');
+
+                if (taskDate !== currentTaskDate) {
+                    if (currentTaskDate !== '') {
+                        // Add empty row between different days
+                        excelData.push(emptyRow);
+                    }
+                    currentTaskDate = taskDate;
+                    localSrNo = 1;
+                } else {
+                    localSrNo++;
+                }
+
                 const row: Record<string, string | number> = {
-                    'S.No': index + 1,
+                    'Task Date': localSrNo === 1 ? currentTaskDate : '',
+                    'Sr.No': localSrNo,
                     'Task Title': task.title,
                     'Task Description': task.description,
                     'Category': task.category,
@@ -297,7 +314,7 @@ export default function AdminTasksPage() {
                     'Start Date': new Date(task.startDate).toLocaleDateString('en-GB'),
                     'End Date': task.endDate ? new Date(task.endDate).toLocaleDateString('en-GB') : 'N/A',
                     'Status': task.status,
-                    'Incomplete Reason': task.incompleteReason || 'N/A'
+                    'Reason': task.incompleteReason || 'N/A'
                 };
                 excelData.push(row);
             });
@@ -309,7 +326,8 @@ export default function AdminTasksPage() {
 
             // Set column widths for better readability
             const columnWidths = [
-                { wch: 6 },  // S.No
+                { wch: 12 }, // Task Date
+                { wch: 6 },  // Sr.No
                 { wch: 25 }, // Task Title
                 { wch: 40 }, // Task Description
                 { wch: 15 }, // Category
@@ -336,7 +354,7 @@ export default function AdminTasksPage() {
 
             // Build Excel data with employee-wise organization
             const excelData: Record<string, string | number>[] = [];
-            const columnHeaders = ['S.No', 'Employee Name', 'Employee Email', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
+            const columnHeaders = ['Task Date', 'Sr.No', 'Employee Name', 'Employee Email', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Reason'];
 
             // Add header row
             const headerRow: Record<string, string> = {};
@@ -362,7 +380,8 @@ export default function AdminTasksPage() {
 
                 sortedTasks.forEach((task, taskIndex) => {
                     const row: Record<string, string | number> = {
-                        'S.No': taskIndex === 0 ? serialNumber++ : '', // Show serial number only for first task of each employee
+                        'Task Date': new Date(task.startDate).toLocaleDateString('en-GB'),
+                        'Sr.No': taskIndex === 0 ? serialNumber++ : '', // Show serial number only for first task of each employee
                         'Employee Name': taskIndex === 0 ? employee.employeeName : '', // Show employee name only for first task
                         'Employee Email': taskIndex === 0 ? employee.employeeEmail : '', // Show email only for first task
                         'Task Title': task.title,
@@ -372,7 +391,7 @@ export default function AdminTasksPage() {
                         'Start Date': new Date(task.startDate).toLocaleDateString('en-GB'),
                         'End Date': task.endDate ? new Date(task.endDate).toLocaleDateString('en-GB') : 'N/A',
                         'Status': task.status,
-                        'Incomplete Reason': task.incompleteReason || 'N/A'
+                        'Reason': task.incompleteReason || 'N/A'
                     };
                     excelData.push(row);
                 });
@@ -390,7 +409,8 @@ export default function AdminTasksPage() {
 
             // Set column widths for better readability
             const columnWidths = [
-                { wch: 6 },  // S.No
+                { wch: 12 }, // Task Date
+                { wch: 6 },  // Sr.No
                 { wch: 20 }, // Employee Name
                 { wch: 30 }, // Employee Email
                 { wch: 25 }, // Task Title

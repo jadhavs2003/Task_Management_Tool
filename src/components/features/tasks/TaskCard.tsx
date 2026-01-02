@@ -61,7 +61,7 @@ export default function TaskCard({ task, onUpdate, isAssigned }: TaskCardProps) 
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     status: editStatus,
-                    incompleteReason: editStatus === 'Pending' ? editReason : undefined
+                    incompleteReason: (editStatus === 'Pending' || editStatus === 'Hold') ? editReason : undefined
                 }),
             });
             const data = await res.json();
@@ -194,9 +194,9 @@ export default function TaskCard({ task, onUpdate, isAssigned }: TaskCardProps) 
                     <div className="mt-4 pt-4 border-t border-gray-100 animate-fadeIn" onClick={(e) => e.stopPropagation()}>
                         <p className="text-gray-700 mb-4 whitespace-pre-wrap">{task.description}</p>
 
-                        {task.status === 'Pending' && task.incompleteReason && (
-                            <div className="bg-red-50 p-3 rounded-lg mb-4 text-sm text-red-800 border border-red-100">
-                                <strong>Reason:</strong> {task.incompleteReason}
+                        {(task.status === 'Pending' || task.status === 'Hold') && task.incompleteReason && (
+                            <div className={`${task.status === 'Pending' ? 'bg-red-50 text-red-800 border-red-100' : 'bg-orange-50 text-orange-800 border-orange-100'} p-3 rounded-lg mb-4 text-sm border`}>
+                                <strong>{task.status === 'Pending' ? 'Incomplete Reason' : 'Hold Reason'}:</strong> {task.incompleteReason}
                             </div>
                         )}
 
@@ -223,10 +223,10 @@ export default function TaskCard({ task, onUpdate, isAssigned }: TaskCardProps) 
                                             <option value="Hold">Hold</option>
                                         </select>
 
-                                        {editStatus === 'Pending' && (
-                                            <input
-                                                type="text"
-                                                placeholder="Reason (Optional)"
+                                        {(editStatus === 'Pending' || editStatus === 'Hold') && (
+                                            <textarea
+                                                rows={2}
+                                                placeholder={`${editStatus === 'Pending' ? 'Incomplete' : 'Hold'} Reason (Optional)`}
                                                 value={editReason}
                                                 onChange={(e) => setEditReason(e.target.value)}
                                                 className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"

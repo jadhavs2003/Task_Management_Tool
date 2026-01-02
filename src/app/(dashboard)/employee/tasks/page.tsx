@@ -158,7 +158,7 @@ export default function EmployeeTasksPage() {
         // Build Excel data with enhanced formatting
         const excelData: Record<string, string | number>[] = [];
         // Column order
-        const columnHeaders = ['Task Date', 'S.No', 'Type', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
+        const columnHeaders = ['Task Date', 'S.No', 'Type', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Reason'];
 
         // Add header row
         const headerRow: Record<string, string> = {};
@@ -196,7 +196,7 @@ export default function EmployeeTasksPage() {
                     'Start Date': new Date(task.startDate).toLocaleDateString('en-GB'),
                     'End Date': task.endDate ? new Date(task.endDate).toLocaleDateString('en-GB') : 'N/A',
                     'Status': task.status,
-                    'Incomplete Reason': task.incompleteReason || 'N/A'
+                    'Reason': task.incompleteReason || 'N/A'
                 };
                 excelData.push(row);
             });
