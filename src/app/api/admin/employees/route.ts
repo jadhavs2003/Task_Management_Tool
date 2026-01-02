@@ -24,30 +24,9 @@ export async function GET(request: NextRequest) {
         // Connect to database
         await connectDB();
 
-        // Get employees who are under team managers (not directly under admins)
-        // First, get all managers who are not admins
-        const teamManagers = await User.find({
-            role: { $ne: 'admin' }
-        }).select('_id').lean();
-
-        const teamManagerIds = teamManagers.map(mgr => mgr._id.toString());
-
-        // Get employees who have at least one team manager (non-admin) in their manager chain
-        const getEmployeesUnderTeamManagers = async (): Promise<string[]> => {
-            const employees = await User.find({
-                role: 'employee',
-                managerIds: { $in: teamManagerIds }
-            }).select('_id').lean();
-
-            return employees.map(emp => emp._id.toString());
-        };
-
-        const employeeIdsUnderTeamManagers = await getEmployeesUnderTeamManagers();
-
-        // Fetch only employees who are under team managers
+        // Fetch all employees
         const employees = await User.find({
-            role: 'employee',
-            _id: { $in: employeeIdsUnderTeamManagers }
+            role: 'employee'
         })
             .select('firstName middleName lastName email mobileNumber isActive createdAt updatedAt')
             .sort({ createdAt: -1 }) // Sort by newest first

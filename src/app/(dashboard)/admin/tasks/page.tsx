@@ -247,40 +247,49 @@ export default function AdminTasksPage() {
 
     // Export to Excel function with employee-wise formatting
     const handleExportToExcel = () => {
-        if (employeeSummaries.length === 0) {
-            alert('No tasks available to export');
-            return;
-        }
+        if (selectedEmployee) {
+            // Export only selected employee's tasks
+            if (selectedEmployee.tasks.length === 0) {
+                alert('No tasks available to export for this employee');
+                return;
+            }
 
-        // Build Excel data with employee-wise organization
-        const excelData: any[] = [];
-        const columnHeaders = ['Employee Name', 'Employee Email', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
+            const excelData: any[] = [];
+            const columnHeaders = ['S.No', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
-        // Add header row
-        const headerRow: any = {};
-        columnHeaders.forEach(header => {
-            headerRow[header] = header;
-        });
-        excelData.push(headerRow);
+            // Add header row
+            const headerRow: any = {};
+            columnHeaders.forEach(header => {
+                headerRow[header] = header;
+            });
+            excelData.push(headerRow);
 
-        // Add empty row after header for better readability
-        const emptyRow: any = {};
-        columnHeaders.forEach(header => {
-            emptyRow[header] = '';
-        });
-        excelData.push(emptyRow);
+            // Add employee info row
+            const employeeInfoRow: any = {};
+            columnHeaders.forEach(header => {
+                if (header === 'Task Title') {
+                    employeeInfoRow[header] = `Employee: ${selectedEmployee.employeeName} (${selectedEmployee.employeeEmail})`;
+                } else {
+                    employeeInfoRow[header] = '';
+                }
+            });
+            excelData.push(employeeInfoRow);
 
-        // Process each employee
-        employeeSummaries.forEach((employee, employeeIndex) => {
+            // Add empty row after header for better readability
+            const emptyRow: any = {};
+            columnHeaders.forEach(header => {
+                emptyRow[header] = '';
+            });
+            excelData.push(emptyRow);
+
             // Sort employee tasks by date (newest first)
-            const sortedTasks = [...employee.tasks].sort((a, b) =>
+            const sortedTasks = [...selectedEmployee.tasks].sort((a, b) =>
                 new Date(b.startDate).getTime() - new Date(a.startDate).getTime()
             );
 
-            sortedTasks.forEach((task, taskIndex) => {
+            sortedTasks.forEach((task, index) => {
                 const row: any = {
-                    'Employee Name': taskIndex === 0 ? employee.employeeName : '', // Show employee name only for first task
-                    'Employee Email': taskIndex === 0 ? employee.employeeEmail : '', // Show email only for first task
+                    'S.No': index + 1,
                     'Task Title': task.title,
                     'Task Description': task.description,
                     'Category': task.category,
@@ -293,38 +302,115 @@ export default function AdminTasksPage() {
                 excelData.push(row);
             });
 
-            // Add empty row between employees (except after the last employee)
-            if (employeeIndex < employeeSummaries.length - 1) {
-                excelData.push(emptyRow);
+            // Create worksheet from the structured data
+            const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, `${selectedEmployee.employeeName}'s Tasks`);
+
+            // Set column widths for better readability
+            const columnWidths = [
+                { wch: 6 },  // S.No
+                { wch: 25 }, // Task Title
+                { wch: 40 }, // Task Description
+                { wch: 15 }, // Category
+                { wch: 10 }, // Priority
+                { wch: 12 }, // Start Date
+                { wch: 12 }, // End Date
+                { wch: 12 }, // Status
+                { wch: 30 }  // Incomplete Reason
+            ];
+            worksheet['!cols'] = columnWidths;
+
+            // Generate filename with current date
+            const currentDate = new Date().toISOString().split('T')[0];
+            const filename = `${selectedEmployee.employeeName.replace(/\s+/g, '_')}_Tasks_${currentDate}.xlsx`;
+
+            // Download the file
+            XLSX.writeFile(workbook, filename);
+        } else {
+            // Export all employees' tasks
+            if (employeeSummaries.length === 0) {
+                alert('No tasks available to export');
+                return;
             }
-        });
 
-        // Create worksheet from the structured data
-        const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Employee Tasks');
+            // Build Excel data with employee-wise organization
+            const excelData: any[] = [];
+            const columnHeaders = ['S.No', 'Employee Name', 'Employee Email', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
-        // Set column widths for better readability
-        const columnWidths = [
-            { wch: 20 }, // Employee Name
-            { wch: 30 }, // Employee Email
-            { wch: 25 }, // Task Title
-            { wch: 40 }, // Task Description
-            { wch: 15 }, // Category
-            { wch: 10 }, // Priority
-            { wch: 12 }, // Start Date
-            { wch: 12 }, // End Date
-            { wch: 12 }, // Status
-            { wch: 30 }  // Incomplete Reason
-        ];
-        worksheet['!cols'] = columnWidths;
+            // Add header row
+            const headerRow: any = {};
+            columnHeaders.forEach(header => {
+                headerRow[header] = header;
+            });
+            excelData.push(headerRow);
 
-        // Generate filename with current date
-        const currentDate = new Date().toISOString().split('T')[0];
-        const filename = `Admin_Employee_Tasks_${currentDate}.xlsx`;
+            // Add empty row after header for better readability
+            const emptyRow: any = {};
+            columnHeaders.forEach(header => {
+                emptyRow[header] = '';
+            });
+            excelData.push(emptyRow);
 
-        // Download the file
-        XLSX.writeFile(workbook, filename);
+            // Process each employee
+            let serialNumber = 1;
+            employeeSummaries.forEach((employee, employeeIndex) => {
+                // Sort employee tasks by date (newest first)
+                const sortedTasks = [...employee.tasks].sort((a, b) =>
+                    new Date(b.startDate).getTime() - new Date(a.startDate).getTime()
+                );
+
+                sortedTasks.forEach((task, taskIndex) => {
+                    const row: any = {
+                        'S.No': taskIndex === 0 ? serialNumber++ : '', // Show serial number only for first task of each employee
+                        'Employee Name': taskIndex === 0 ? employee.employeeName : '', // Show employee name only for first task
+                        'Employee Email': taskIndex === 0 ? employee.employeeEmail : '', // Show email only for first task
+                        'Task Title': task.title,
+                        'Task Description': task.description,
+                        'Category': task.category,
+                        'Priority': task.priority,
+                        'Start Date': new Date(task.startDate).toLocaleDateString('en-GB'),
+                        'End Date': task.endDate ? new Date(task.endDate).toLocaleDateString('en-GB') : 'N/A',
+                        'Status': task.status,
+                        'Incomplete Reason': task.incompleteReason || 'N/A'
+                    };
+                    excelData.push(row);
+                });
+
+                // Add empty row between employees (except after the last employee)
+                if (employeeIndex < employeeSummaries.length - 1) {
+                    excelData.push(emptyRow);
+                }
+            });
+
+            // Create worksheet from the structured data
+            const worksheet = XLSX.utils.json_to_sheet(excelData, { skipHeader: true });
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Employee Tasks');
+
+            // Set column widths for better readability
+            const columnWidths = [
+                { wch: 6 },  // S.No
+                { wch: 20 }, // Employee Name
+                { wch: 30 }, // Employee Email
+                { wch: 25 }, // Task Title
+                { wch: 40 }, // Task Description
+                { wch: 15 }, // Category
+                { wch: 10 }, // Priority
+                { wch: 12 }, // Start Date
+                { wch: 12 }, // End Date
+                { wch: 12 }, // Status
+                { wch: 30 }  // Incomplete Reason
+            ];
+            worksheet['!cols'] = columnWidths;
+
+            // Generate filename with current date
+            const currentDate = new Date().toISOString().split('T')[0];
+            const filename = `Admin_Employee_Tasks_${currentDate}.xlsx`;
+
+            // Download the file
+            XLSX.writeFile(workbook, filename);
+        }
     };
 
     if (loading) {

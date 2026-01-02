@@ -93,7 +93,7 @@ export default function AdminEmployeesPage() {
 
         // Prepare employee data for Excel
         const excelData: any[] = [];
-        const columnHeaders = ['S.No', 'Full Name', 'Email', 'Mobile Number', 'Status', 'Joined Date', 'User ID'];
+        const columnHeaders = ['S.No', 'Full Name', 'Email', 'Mobile Number', 'Status', 'Joined Date'];
 
         // Add header row
         const headerRow: any = {};
@@ -117,8 +117,7 @@ export default function AdminEmployeesPage() {
                 'Email': employee.email,
                 'Mobile Number': employee.mobileNumber,
                 'Status': employee.isActive ? 'Active' : 'Inactive',
-                'Joined Date': new Date(employee.createdAt).toLocaleDateString('en-GB'),
-                'User ID': employee.userId
+                'Joined Date': new Date(employee.createdAt).toLocaleDateString('en-GB')
             };
             excelData.push(row);
         });
@@ -135,8 +134,7 @@ export default function AdminEmployeesPage() {
             { wch: 35 }, // Email
             { wch: 15 }, // Mobile Number
             { wch: 10 }, // Status
-            { wch: 12 }, // Joined Date
-            { wch: 25 }  // User ID
+            { wch: 12 }  // Joined Date
         ];
         worksheet['!cols'] = columnWidths;
 
