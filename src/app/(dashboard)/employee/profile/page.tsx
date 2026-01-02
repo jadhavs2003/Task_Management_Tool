@@ -38,7 +38,7 @@ export default function ProfilePage() {
             }
 
             setProfile(data.profile);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Profile fetch error:', err);
             setError('An error occurred while loading your profile');
         } finally {

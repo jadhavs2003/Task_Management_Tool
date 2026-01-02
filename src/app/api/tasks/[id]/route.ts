@@ -55,10 +55,11 @@ export async function PATCH(
             { success: true, message: 'Task updated successfully', task: updatedTask },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Update Task Error:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Internal Server Error';
         return NextResponse.json(
-            { success: false, message: error.message || 'Internal Server Error' },
+            { success: false, message: errorMessage },
             { status: 500 }
         );
     }

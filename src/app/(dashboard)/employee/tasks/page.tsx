@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import TaskCard, { TaskType } from '@/components/features/tasks/TaskCard';
 import AssignTaskModal from '@/components/features/tasks/AssignTaskModal';
 import * as XLSX from 'xlsx';
@@ -13,6 +11,16 @@ type GroupedTasks = {
     others: Record<string, TaskType[]>;
 };
 
+const filterTasks = (taskList: TaskType[], searchQuery: string, statusFilter: string, priorityFilter: string): TaskType[] => {
+    return taskList.filter(task => {
+        const matchesSearch = searchQuery.trim() === '' ||
+            task.title.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesStatus = statusFilter === 'All' || task.status === statusFilter;
+        const matchesPriority = priorityFilter === 'All' || task.priority === priorityFilter;
+        return matchesSearch && matchesStatus && matchesPriority;
+    });
+};
+
 export default function EmployeeTasksPage() {
     // Single state for all consolidated tasks
     const [allTasks, setAllTasks] = useState<GroupedTasks | null>(null);
@@ -20,7 +28,6 @@ export default function EmployeeTasksPage() {
     const [refreshTrigger, setRefreshTrigger] = useState(0);
 
     // Manager Logic
-    const [isManager, setIsManager] = useState(false);
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
 
     // Search and filter state
@@ -109,20 +116,7 @@ export default function EmployeeTasksPage() {
             }
         };
 
-        const checkManagerStatus = async () => {
-            try {
-                const response = await fetch('/api/manager/is-manager');
-                const data = await response.json();
-                if (data.success && data.data.isManager) {
-                    setIsManager(true);
-                }
-            } catch (error) {
-                console.error('Error checking manager status', error);
-            }
-        };
-
         fetchAllTasks();
-        checkManagerStatus();
     }, [refreshTrigger]);
 
     const handleTaskUpdate = () => {
@@ -162,19 +156,19 @@ export default function EmployeeTasksPage() {
         });
 
         // Build Excel data with enhanced formatting
-        const excelData: any[] = [];
+        const excelData: Record<string, string | number>[] = [];
         // Column order
         const columnHeaders = ['Task Date', 'S.No', 'Type', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
         // Add header row
-        const headerRow: any = {};
+        const headerRow: Record<string, string> = {};
         columnHeaders.forEach(header => {
             headerRow[header] = header;
         });
         excelData.push(headerRow);
 
         // Add empty row
-        const emptyRow: any = {};
+        const emptyRow: Record<string, string> = {};
         columnHeaders.forEach(header => {
             emptyRow[header] = '';
         });
@@ -191,7 +185,7 @@ export default function EmployeeTasksPage() {
             const tasksInGroup = tasksByDate[dateKey];
 
             tasksInGroup.forEach((task, taskIndex) => {
-                const row: any = {
+                const row: Record<string, string | number> = {
                     'Task Date': taskIndex === 0 ? dateKey : '',
                     'S.No': taskIndex + 1,
                     'Type': task.isAssigned ? 'Assigned By Admin' : 'My Task',
@@ -236,25 +230,15 @@ export default function EmployeeTasksPage() {
         XLSX.writeFile(workbook, filename);
     };
 
-    const filterTasks = (taskList: TaskType[]): TaskType[] => {
-        return taskList.filter(task => {
-            const matchesSearch = searchQuery.trim() === '' ||
-                task.title.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesStatus = statusFilter === 'All' || task.status === statusFilter;
-            const matchesPriority = priorityFilter === 'All' || task.priority === priorityFilter;
-            return matchesSearch && matchesStatus && matchesPriority;
-        });
-    };
-
     const filteredTasks = useMemo(() => {
         if (!allTasks) return null;
 
-        const filteredToday = filterTasks(allTasks.today);
-        const filteredYesterday = filterTasks(allTasks.yesterday);
+        const filteredToday = filterTasks(allTasks.today, searchQuery, statusFilter, priorityFilter);
+        const filteredYesterday = filterTasks(allTasks.yesterday, searchQuery, statusFilter, priorityFilter);
 
         const filteredOthers: Record<string, TaskType[]> = {};
         Object.entries(allTasks.others).forEach(([date, taskList]) => {
-            const filtered = filterTasks(taskList);
+            const filtered = filterTasks(taskList, searchQuery, statusFilter, priorityFilter);
             if (filtered.length > 0) {
                 filteredOthers[date] = filtered;
             }
@@ -275,7 +259,7 @@ export default function EmployeeTasksPage() {
         );
     }
 
-    const renderSection = (title: string, list: TaskType[], isDateKey: boolean = false) => {
+    const renderSection = (title: string, list: TaskType[]) => {
         if (!list || list.length === 0) return null;
         return (
             <div className="mb-8" key={title}>
@@ -467,7 +451,7 @@ export default function EmployeeTasksPage() {
                         </svg>
                     </div>
                     <h3 className="text-lg font-medium text-gray-900">No tasks found</h3>
-                    <p className="text-gray-500 mt-1">You don't have any tasks created or assigned yet.</p>
+                    <p className="text-gray-500 mt-1">You don&apos;t have any tasks created or assigned yet.</p>
                 </div>
             ) : !hasFilteredTasks ? (
                 <div className="text-center py-16 bg-white rounded-xl shadow-sm border border-gray-100">
@@ -478,7 +462,7 @@ export default function EmployeeTasksPage() {
                     </div>
                     <h3 className="text-lg font-medium text-gray-900">No tasks match your filters</h3>
                     <p className="text-gray-500 mt-1 mb-6">
-                        Try adjusting your search or filter criteria to find what you're looking for.
+                        Try adjusting your search or filter criteria to find what you&apos;re looking for.
                     </p>
                     <button
                         onClick={() => {
@@ -500,7 +484,7 @@ export default function EmployeeTasksPage() {
                             {renderSection('Yesterday', filteredTasks.yesterday)}
                             {Object.entries(filteredTasks.others)
                                 .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime())
-                                .map(([date, list]) => renderSection(date, list, true))
+                                .map(([date, list]) => renderSection(date, list))
                             }
                         </>
                     )}

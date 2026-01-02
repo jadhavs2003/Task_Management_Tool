@@ -254,18 +254,18 @@ export default function AdminTasksPage() {
                 return;
             }
 
-            const excelData: any[] = [];
+            const excelData: Record<string, string | number>[] = [];
             const columnHeaders = ['S.No', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
             // Add header row
-            const headerRow: any = {};
+            const headerRow: Record<string, string> = {};
             columnHeaders.forEach(header => {
                 headerRow[header] = header;
             });
             excelData.push(headerRow);
 
             // Add employee info row
-            const employeeInfoRow: any = {};
+            const employeeInfoRow: Record<string, string> = {};
             columnHeaders.forEach(header => {
                 if (header === 'Task Title') {
                     employeeInfoRow[header] = `Employee: ${selectedEmployee.employeeName} (${selectedEmployee.employeeEmail})`;
@@ -276,7 +276,7 @@ export default function AdminTasksPage() {
             excelData.push(employeeInfoRow);
 
             // Add empty row after header for better readability
-            const emptyRow: any = {};
+            const emptyRow: Record<string, string> = {};
             columnHeaders.forEach(header => {
                 emptyRow[header] = '';
             });
@@ -288,7 +288,7 @@ export default function AdminTasksPage() {
             );
 
             sortedTasks.forEach((task, index) => {
-                const row: any = {
+                const row: Record<string, string | number> = {
                     'S.No': index + 1,
                     'Task Title': task.title,
                     'Task Description': task.description,
@@ -335,18 +335,18 @@ export default function AdminTasksPage() {
             }
 
             // Build Excel data with employee-wise organization
-            const excelData: any[] = [];
+            const excelData: Record<string, string | number>[] = [];
             const columnHeaders = ['S.No', 'Employee Name', 'Employee Email', 'Task Title', 'Task Description', 'Category', 'Priority', 'Start Date', 'End Date', 'Status', 'Incomplete Reason'];
 
             // Add header row
-            const headerRow: any = {};
+            const headerRow: Record<string, string> = {};
             columnHeaders.forEach(header => {
                 headerRow[header] = header;
             });
             excelData.push(headerRow);
 
             // Add empty row after header for better readability
-            const emptyRow: any = {};
+            const emptyRow: Record<string, string> = {};
             columnHeaders.forEach(header => {
                 emptyRow[header] = '';
             });
@@ -361,7 +361,7 @@ export default function AdminTasksPage() {
                 );
 
                 sortedTasks.forEach((task, taskIndex) => {
-                    const row: any = {
+                    const row: Record<string, string | number> = {
                         'S.No': taskIndex === 0 ? serialNumber++ : '', // Show serial number only for first task of each employee
                         'Employee Name': taskIndex === 0 ? employee.employeeName : '', // Show employee name only for first task
                         'Employee Email': taskIndex === 0 ? employee.employeeEmail : '', // Show email only for first task
@@ -620,7 +620,7 @@ export default function AdminTasksPage() {
                                             </div>
                                             <h3 className="text-lg font-medium text-gray-900">No tasks match your filters</h3>
                                             <p className="text-gray-500 mt-1 mb-6">
-                                                Try adjusting your search or filter criteria to find what you're looking for.
+                                                Try adjusting your search or filter criteria to find what you&apos;re looking for.
                                             </p>
                                             <button
                                                 onClick={() => {

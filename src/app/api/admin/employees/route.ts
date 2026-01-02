@@ -9,7 +9,7 @@ import { ApiResponse } from '@/types';
  * Get all employees (admin only)
  * Fetches all users with role='employee' from the database
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication and admin role
         const user = await requireAuth();
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
             .lean(); // Convert to plain JavaScript objects for better performance
 
         // Transform the data to include a formatted full name and user ID
-        const employeeList = employees.map((emp: any) => ({
+        const employeeList = employees.map((emp: { _id: { toString(): string }; firstName: string; middleName?: string; lastName: string; email: string; mobileNumber: string; isActive: boolean; createdAt: Date; updatedAt: Date }) => ({
             userId: emp._id.toString(),
             firstName: emp.firstName,
             middleName: emp.middleName || '',
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Employees API error:', error);
         return NextResponse.json<ApiResponse>(
             {

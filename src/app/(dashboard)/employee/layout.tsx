@@ -3,7 +3,6 @@
 import React from 'react';
 import { useUser } from '@/hooks/useUser';
 import EmployeeSidebar from '@/components/layout/EmployeeSidebar';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 export default function EmployeeLayout({

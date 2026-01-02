@@ -16,7 +16,14 @@ interface TaskStats {
 interface DashboardStats {
     tasks: TaskStats;
     recent: {
-        tasks: any[];
+        tasks: Array<{
+            _id: string;
+            title: string;
+            status: string;
+            priority: string;
+            startDate: string;
+            endDate?: string;
+        }>;
     };
 }
 
@@ -42,7 +49,7 @@ export default function EmployeeDashboard() {
                 } else {
                     setError(data.message || 'Failed to fetch statistics');
                 }
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error('Error fetching dashboard stats:', err);
                 setError('Failed to load dashboard statistics');
             } finally {

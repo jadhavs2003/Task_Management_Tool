@@ -25,7 +25,7 @@ function base64UrlDecode(str: string): string {
                 .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
                 .join('')
         );
-    } catch (e) {
+    } catch {
         return '';
     }
 }
@@ -67,7 +67,7 @@ export function decodeJWT(token: string): JWTPayload | null {
 /**
  * Verify JWT token using Web Crypto API (Edge Runtime compatible)
  */
-export async function verifyJWTEdge(token: string, secret: string): Promise<JWTPayload | null> {
+export async function verifyJWTEdge(token: string, _secret: string): Promise<JWTPayload | null> {
     try {
         const parts = token.split('.');
         if (parts.length !== 3) {

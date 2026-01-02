@@ -9,7 +9,7 @@ import User from '@/models/User';
  * GET /api/employee/profile
  * Get complete employee profile data
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Get token from cookies
         const cookieStore = await cookies();
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Profile fetch error:', error);
         return NextResponse.json(
             { success: false, message: 'Failed to fetch profile data' },

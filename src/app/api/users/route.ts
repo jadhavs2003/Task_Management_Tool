@@ -7,7 +7,7 @@ import { ApiResponse } from '@/types';
  * Get all users (admin only)
  * TODO: Implement user listing functionality
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         const user = await requireAuth();
 
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Users API error:', error);
         return NextResponse.json<ApiResponse>(
             { success: false, message: 'Failed to fetch users' },
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
  * Create a new user (admin only)
  * TODO: Implement user creation functionality
  */
-export async function POST(request: NextRequest) {
+export async function POST(_request: NextRequest) {
     try {
         const user = await requireAuth();
 
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
             },
             { status: 201 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Users API error:', error);
         return NextResponse.json<ApiResponse>(
             { success: false, message: 'Failed to create user' },

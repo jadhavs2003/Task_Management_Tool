@@ -1,14 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/auth';
 import { APP_CONFIG } from '@/config';
-import { AuthResponse } from '@/types';
 
 /**
  * GET /api/auth/verify
  * Verify authentication status and return user data
  */
-export async function GET(request: NextRequest) {
+export async function GET() {
     try {
         // Get token from cookies
         const cookieStore = await cookies();
@@ -45,7 +44,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Auth verification error:', error);
         return NextResponse.json(
             { success: false, message: 'Authentication verification failed' },

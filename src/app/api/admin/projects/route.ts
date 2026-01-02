@@ -7,7 +7,7 @@ import { requireAuth } from '@/lib/auth';
  * GET /api/admin/projects
  * Fetch all projects
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication - allow both admin and employee (managers need to see projects for task assignment)
         const user = await requireAuth();

@@ -57,10 +57,11 @@ export async function POST(req: NextRequest) {
             { success: true, message: 'Task created successfully', task: newTask },
             { status: 201 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Create Task Error:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Internal Server Error';
         return NextResponse.json(
-            { success: false, message: error.message || 'Internal Server Error' },
+            { success: false, message: errorMessage },
             { status: 500 }
         );
     }

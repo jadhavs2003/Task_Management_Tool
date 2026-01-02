@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { connectDB } from '@/lib/database';
 import Task, { ITask } from '@/models/Task';
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
     try {
         await connectDB();
 
@@ -74,10 +74,11 @@ export async function GET(req: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Fetch Assigned Tasks Error:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Internal Server Error';
         return NextResponse.json(
-            { success: false, message: error.message || 'Internal Server Error' },
+            { success: false, message: errorMessage },
             { status: 500 }
         );
     }

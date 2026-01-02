@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { getCurrentUser } from '@/lib/auth/session';
 import { connectDB } from '@/lib/database';
 import Task from '@/models/Task';
-import User from '@/models/User';
+import User, { IUser } from '@/models/User';
 import { Project } from '@/models';
 
 export async function POST(req: NextRequest) {
@@ -56,12 +57,12 @@ export async function POST(req: NextRequest) {
         }
 
         // Get the current user from database to verify assignment
-        let dbUser = null;
+        let dbUser: IUser | null = null;
         try {
             dbUser = await User.findOne({ 
                 _id: user.userId
             });
-        } catch (error) {
+        } catch {
             // If userId is not a valid ObjectId, try finding by email
         }
 
@@ -93,9 +94,10 @@ export async function POST(req: NextRequest) {
         }
 
         // Verify that the employee is directly assigned to the current user (admin or manager)
-        const isAssignedToCurrentUser = employee.managerIds && 
-            employee.managerIds.some((managerId: any) => 
-                managerId.toString() === dbUser!._id.toString()
+        const dbUserId = dbUser ? (typeof dbUser._id === 'string' ? dbUser._id : String(dbUser._id)) : null;
+        const isAssignedToCurrentUser = employee.managerIds && dbUserId && 
+            employee.managerIds.some((managerId: mongoose.Types.ObjectId) => 
+                managerId.toString() === dbUserId
             );
 
         // For managers: only allow assigning to their direct subordinates
@@ -143,10 +145,11 @@ export async function POST(req: NextRequest) {
             },
             { status: 201 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Assign Task Error:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Internal Server Error';
         return NextResponse.json(
-            { success: false, message: error.message || 'Internal Server Error' },
+            { success: false, message: errorMessage },
             { status: 500 }
         );
     }

@@ -9,7 +9,7 @@ import { ApiResponse } from '@/types';
  * Get all tasks (admin only)
  * Fetches all tasks from the database grouped by date
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication and admin role
         const user = await requireAuth();
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
 
         const tasksByDate: Record<string, ITask[]> = {};
 
-        tasks.forEach((task: any) => {
+        tasks.forEach((task) => {
             const taskDate = new Date(task.startDate);
             taskDate.setHours(0, 0, 0, 0);
 
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Admin Tasks API error:', error);
         return NextResponse.json<ApiResponse>(
             {

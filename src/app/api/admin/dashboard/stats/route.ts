@@ -10,7 +10,7 @@ import { ApiResponse } from '@/types';
  * Get dashboard statistics (admin only)
  * Returns aggregated data for dashboard overview
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication and admin role
         const user = await requireAuth();
@@ -95,7 +95,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Dashboard Stats API error:', error);
         return NextResponse.json<ApiResponse>(
             {

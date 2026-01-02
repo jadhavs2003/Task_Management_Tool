@@ -131,6 +131,19 @@ interface HierarchyStats {
     unassigned: number;
 }
 
+// Helper: Recursively find all subordinate IDs to prevent circular assignment
+const getSubordinateIds = (userId: string, users: HierarchyUser[]): string[] => {
+    const directSubordinates = users.filter(u => {
+        const managerIds = u.managerIds || [];
+        return managerIds.includes(userId);
+    });
+    let ids = directSubordinates.map(u => u._id);
+    directSubordinates.forEach(sub => {
+        ids = [...ids, ...getSubordinateIds(sub._id, users)];
+    });
+    return ids;
+};
+
 export default function AdminHierarchyPage() {
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
@@ -161,7 +174,7 @@ export default function AdminHierarchyPage() {
                     return;
                 }
                 setUser(data.user);
-            } catch (error) {
+            } catch {
                 router.push('/login');
             } finally {
                 setLoading(false);
@@ -199,19 +212,6 @@ export default function AdminHierarchyPage() {
             }
         }
     }, [selectedUserId, allUsers]);
-
-    // Helper: Recursively find all subordinate IDs to prevent circular assignment
-    const getSubordinateIds = (userId: string, users: HierarchyUser[]): string[] => {
-        const directSubordinates = users.filter(u => {
-            const managerIds = u.managerIds || [];
-            return managerIds.includes(userId);
-        });
-        let ids = directSubordinates.map(u => u._id);
-        directSubordinates.forEach(sub => {
-            ids = [...ids, ...getSubordinateIds(sub._id, users)];
-        });
-        return ids;
-    };
 
     // Filtered list for the "Manager" dropdown
     const availableManagers = useMemo(() => {
@@ -281,7 +281,7 @@ export default function AdminHierarchyPage() {
             } else {
                 setFormStatus({ type: 'error', msg: data.message || 'Failed to add manager' });
             }
-        } catch (error) {
+        } catch {
             setFormStatus({ type: 'error', msg: 'A connection error occurred.' });
         } finally {
             setIsSubmitting(false);
@@ -310,7 +310,7 @@ export default function AdminHierarchyPage() {
             } else {
                 setFormStatus({ type: 'error', msg: data.message || 'Failed to remove manager' });
             }
-        } catch (error) {
+        } catch {
             setFormStatus({ type: 'error', msg: 'A connection error occurred.' });
         } finally {
             setIsSubmitting(false);
@@ -342,7 +342,7 @@ export default function AdminHierarchyPage() {
             } else {
                 setFormStatus({ type: 'error', msg: data.message || 'Update failed' });
             }
-        } catch (error) {
+        } catch {
             setFormStatus({ type: 'error', msg: 'A connection error occurred.' });
         } finally {
             setIsSubmitting(false);
@@ -351,24 +351,25 @@ export default function AdminHierarchyPage() {
 
 
     // Grouping users by manager for the Flat UI display (users appear under all their managers)
-    const managerGroups = useMemo(() => {
-        const groups: Record<string, HierarchyUser[]> = {};
-        const unassigned: HierarchyUser[] = [];
+    // Note: managerGroups is computed but not currently used in the UI
+    // const managerGroups = useMemo(() => {
+    //     const groups: Record<string, HierarchyUser[]> = {};
+    //     const unassigned: HierarchyUser[] = [];
 
-        allUsers.forEach(u => {
-            const managerIds = u.managerIds || [];
-            if (managerIds.length > 0) {
-                // Add user to each manager's group
-                managerIds.forEach(managerId => {
-                    if (!groups[managerId]) groups[managerId] = [];
-                    groups[managerId].push(u);
-                });
-            } else {
-                unassigned.push(u);
-            }
-        });
-        return { groups, unassigned };
-    }, [allUsers]);
+    //     allUsers.forEach(u => {
+    //         const managerIds = u.managerIds || [];
+    //         if (managerIds.length > 0) {
+    //             // Add user to each manager's group
+    //             managerIds.forEach(managerId => {
+    //                 if (!groups[managerId]) groups[managerId] = [];
+    //                 groups[managerId].push(u);
+    //             });
+    //         } else {
+    //             unassigned.push(u);
+    //         }
+    //     });
+    //     return { groups, unassigned };
+    // }, [allUsers]);
 
     if (loading) return <div className="p-10 text-center">Verifying Access...</div>;
 

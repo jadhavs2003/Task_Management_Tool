@@ -8,7 +8,7 @@ import { ApiResponse } from '@/types';
  * GET /api/manager/is-manager
  * Check if the current user is a manager (has subordinates in hierarchy)
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication
         const user = await requireAuth();
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
             dbUser = await User.findOne({ 
                 _id: user.userId,
             });
-        } catch (error) {
+        } catch {
             // If userId is not a valid ObjectId, try finding by email
         }
 
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Is manager API error:', error);
         return NextResponse.json<ApiResponse>(
             {

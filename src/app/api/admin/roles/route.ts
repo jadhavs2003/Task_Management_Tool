@@ -4,7 +4,7 @@ import { Role } from '@/models';
 import { requireAuth } from '@/lib/auth';
 
 // GET - Fetch all roles
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication and admin role
         const user = await requireAuth();
@@ -30,13 +30,14 @@ export async function GET(request: NextRequest) {
                 count: roles.length
             }
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error fetching roles:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return NextResponse.json(
             {
                 success: false,
                 message: 'Failed to fetch roles',
-                error: error.message
+                error: errorMessage
             },
             { status: 500 }
         );
@@ -107,19 +108,21 @@ export async function POST(request: NextRequest) {
                 role: newRole
             }
         }, { status: 201 });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error creating role:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        const errorName = error instanceof Error ? error.name : 'Error';
         console.error('Error details:', {
-            message: error.message,
-            name: error.name,
-            stack: error.stack
+            message: errorMessage,
+            name: errorName,
+            stack: error instanceof Error ? error.stack : undefined
         });
         return NextResponse.json(
             {
                 success: false,
                 message: 'Failed to create role',
-                error: error.message,
-                details: error.name
+                error: errorMessage,
+                details: errorName
             },
             { status: 500 }
         );
@@ -208,13 +211,14 @@ export async function PUT(request: NextRequest) {
                 role
             }
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error updating role:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return NextResponse.json(
             {
                 success: false,
                 message: 'Failed to update role',
-                error: error.message
+                error: errorMessage
             },
             { status: 500 }
         );
@@ -272,13 +276,14 @@ export async function DELETE(request: NextRequest) {
                 role: deletedRole
             }
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error deleting role:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return NextResponse.json(
             {
                 success: false,
                 message: 'Failed to delete role',
-                error: error.message
+                error: errorMessage
             },
             { status: 500 }
         );

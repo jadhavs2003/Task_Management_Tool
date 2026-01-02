@@ -14,8 +14,8 @@
  *   - ADMIN_PASSWORD: Password for admin account (optional, defaults to admin@2025)
  */
 
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 
 // Admin configuration - can be overridden by environment variables
 const ADMIN_CONFIG = {
@@ -117,8 +117,8 @@ UserSchema.pre('save', async function (next) {
         const salt = await bcrypt.genSalt(10);
         this.password = await bcrypt.hash(this.password, salt);
         next();
-    } catch (error: any) {
-        next(error);
+    } catch (error: unknown) {
+        next(error instanceof Error ? error : new Error('Unknown error'));
     }
 });
 
@@ -209,8 +209,9 @@ async function seedAdmin() {
         console.log('   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
         console.log('\n⚠️  IMPORTANT: Please change the default password after first login!\n');
 
-    } catch (error: any) {
-        console.error('\n❌ Error seeding admin user:', error.message);
+    } catch (error: unknown) {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        console.error('\n❌ Error seeding admin user:', errorMessage);
         throw error;
     }
 }

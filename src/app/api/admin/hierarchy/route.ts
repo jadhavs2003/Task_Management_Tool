@@ -1,10 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { connectDB } from '@/lib/database';
 import User from '@/models/User';
 import { requireAuth } from '@/lib/auth';
 
+interface PopulatedManager {
+    _id: string | { toString(): string };
+    firstName: string;
+    middleName?: string;
+    lastName: string;
+    email: string;
+}
+
+
+interface HierarchyUser {
+    _id: string;
+    firstName: string;
+    middleName?: string;
+    lastName: string;
+    email: string;
+    role: string;
+    managerIds: string[];
+    managerInfos: Array<{
+        _id: string;
+        firstName: string;
+        middleName?: string;
+        lastName: string;
+        email: string;
+    }>;
+    department?: string;
+    position?: string;
+    isActive: boolean;
+    subordinates: HierarchyUser[];
+}
+
 // GET - Fetch hierarchy structure
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication and admin role
         const user = await requireAuth();
@@ -27,43 +58,62 @@ export async function GET(request: NextRequest) {
             .lean();
 
         // Build hierarchy structure supporting multiple managers
-        const userMap = new Map();
-        const hierarchy: any[] = [];
+        const userMap = new Map<string, HierarchyUser>();
+        const hierarchy: HierarchyUser[] = [];
 
         // First pass: create a map of all users
-        users.forEach((u: any) => {
+        users.forEach((u) => {
+            const userId = typeof u._id === 'string' ? u._id : String(u._id);
             const managerIds = Array.isArray(u.managerIds) 
-                ? u.managerIds.map((m: any) => m?._id?.toString() || m?.toString()).filter(Boolean)
+                ? u.managerIds.map((m) => {
+                    if (typeof m === 'string') return m;
+                    if (typeof m === 'object' && m && '_id' in m) {
+                        const mId = m._id;
+                        return typeof mId === 'string' ? mId : String(mId);
+                    }
+                    return String(m);
+                }).filter(Boolean) as string[]
                 : [];
             
             const managerInfos = Array.isArray(u.managerIds)
                 ? u.managerIds
-                    .filter((m: any) => m && typeof m === 'object')
-                    .map((m: any) => ({
-                        _id: m._id?.toString() || m.toString(),
-                        firstName: m.firstName,
-                        middleName: m.middleName,
-                        lastName: m.lastName,
-                        email: m.email,
-                    }))
+                    .filter((m) => m && typeof m === 'object' && !('toHexString' in m) && 'firstName' in m)
+                    .map((m) => {
+                        const manager = m as PopulatedManager;
+                        return {
+                            _id: typeof manager._id === 'string' ? manager._id : String(manager._id),
+                            firstName: manager.firstName,
+                            middleName: manager.middleName,
+                            lastName: manager.lastName,
+                            email: manager.email,
+                        };
+                    })
                 : [];
 
-            userMap.set(u._id.toString(), {
-                ...u,
-                _id: u._id.toString(),
+            userMap.set(userId, {
+                _id: userId,
+                firstName: u.firstName,
+                middleName: u.middleName,
+                lastName: u.lastName,
+                email: u.email,
+                role: u.role,
                 managerIds: managerIds,
                 managerInfos: managerInfos,
+                department: u.department,
+                position: u.position,
+                isActive: u.isActive,
                 subordinates: []
             });
         });
 
         // Second pass: build the tree (users appear under all their managers)
-        userMap.forEach((user: any) => {
+        userMap.forEach((user: HierarchyUser) => {
             if (user.managerIds && user.managerIds.length > 0) {
                 // Add user to each manager's subordinates list
                 user.managerIds.forEach((managerId: string) => {
-                    if (userMap.has(managerId)) {
-                        userMap.get(managerId).subordinates.push(user);
+                    const manager = userMap.get(managerId);
+                    if (manager) {
+                        manager.subordinates.push(user);
                     }
                 });
             } else {
@@ -75,13 +125,10 @@ export async function GET(request: NextRequest) {
         // Get statistics
         const stats = {
             totalUsers: users.length,
-            admins: users.filter((u: any) => u.role === 'admin').length,
-            managers: users.filter((u: any) => {
-                const userId = u._id.toString();
-                return userMap.get(userId)?.subordinates.length > 0;
-            }).length,
-            employees: users.filter((u: any) => u.role === 'employee').length,
-            unassigned: users.filter((u: any) => {
+            admins: users.filter((u) => u.role === 'admin').length,
+            managers: Array.from(userMap.values()).filter((u: HierarchyUser) => u.subordinates.length > 0).length,
+            employees: users.filter((u) => u.role === 'employee').length,
+            unassigned: users.filter((u) => {
                 const managerIds = Array.isArray(u.managerIds) ? u.managerIds : [];
                 return managerIds.length === 0 && u.role !== 'admin';
             }).length,
@@ -96,13 +143,14 @@ export async function GET(request: NextRequest) {
                 stats
             }
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error fetching hierarchy:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return NextResponse.json(
             {
                 success: false,
                 message: 'Failed to fetch hierarchy',
-                error: error.message
+                error: errorMessage
             },
             { status: 500 }
         );
@@ -185,7 +233,7 @@ export async function PUT(request: NextRequest) {
             // Check if manager is already assigned
             const managerIdStr = managerId.toString();
             const isAlreadyAssigned = targetUser.managerIds.some(
-                (id: any) => id.toString() === managerIdStr
+                (id: mongoose.Types.ObjectId) => id.toString() === managerIdStr
             );
 
             // Determine action: 'add' (default) or 'remove'
@@ -246,7 +294,7 @@ export async function PUT(request: NextRequest) {
                 }
                 // Remove manager from array
                 targetUser.managerIds = targetUser.managerIds.filter(
-                    (id: any) => id.toString() !== managerIdStr
+                    (id: mongoose.Types.ObjectId) => id.toString() !== managerIdStr
                 );
             }
         }
@@ -275,13 +323,14 @@ export async function PUT(request: NextRequest) {
                 user: updatedUser
             }
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error updating hierarchy:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return NextResponse.json(
             {
                 success: false,
                 message: 'Failed to update hierarchy',
-                error: error.message
+                error: errorMessage
             },
             { status: 500 }
         );
@@ -334,7 +383,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Update all users
-        const updateData: any = {};
+        const updateData: { department?: string; position?: string; managerIds?: mongoose.Types.ObjectId[] } = {};
         if (managerId !== undefined) {
             // For bulk updates, replace managerIds with the single provided managerId (or clear if null)
             updateData.managerIds = managerId ? [managerId] : [];
@@ -355,13 +404,14 @@ export async function POST(request: NextRequest) {
                 modifiedCount: result.modifiedCount
             }
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Error bulk updating hierarchy:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         return NextResponse.json(
             {
                 success: false,
                 message: 'Failed to bulk update hierarchy',
-                error: error.message
+                error: errorMessage
             },
             { status: 500 }
         );

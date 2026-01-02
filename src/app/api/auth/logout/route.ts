@@ -1,13 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { APP_CONFIG } from '@/config';
-import { ApiResponse } from '@/types';
 
 /**
  * POST /api/auth/logout
  * Clear authentication cookie and log out user
  */
-export async function POST(request: NextRequest) {
+export async function POST() {
     try {
         // Clear the auth cookie
         const cookieStore = await cookies();
@@ -20,7 +19,7 @@ export async function POST(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Logout error:', error);
         return NextResponse.json(
             { success: false, message: 'Logout failed' },

@@ -10,7 +10,7 @@ import { ApiResponse } from '@/types';
  * Fetches all employees where the user's userId is in their managerIds array
  * Supports both admin and manager roles (managers are determined by hierarchy)
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         // Verify authentication
         const user = await requireAuth();
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
             dbUser = await User.findOne({ 
                 _id: user.userId
             });
-        } catch (error) {
+        } catch {
             // If userId is not a valid ObjectId, try finding by email
         }
 
@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
             .lean(); // Convert to plain JavaScript objects for better performance
 
         // Transform the data to include a formatted full name and user ID
-        const employeeList = employees.map((emp: any) => ({
+        const employeeList = employees.map((emp: { _id: { toString(): string }; firstName: string; middleName?: string; lastName: string; email: string; mobileNumber: string; isActive: boolean; createdAt: Date; updatedAt: Date }) => ({
             userId: emp._id.toString(),
             firstName: emp.firstName,
             middleName: emp.middleName || '',
@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
             },
             { status: 200 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Assigned employees API error:', error);
         return NextResponse.json<ApiResponse>(
             {

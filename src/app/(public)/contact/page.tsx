@@ -49,7 +49,7 @@ export default function Contact() {
                         </span>
                     </h1>
                     <p className="text-lg sm:text-xl text-gray-700 max-w-3xl mx-auto leading-relaxed">
-                        Have questions? We'd love to hear from you. Send us a message and we'll respond as soon
+                        Have questions? We&apos;d love to hear from you. Send us a message and we&apos;ll respond as soon
                         as possible.
                     </p>
                 </div>
@@ -68,7 +68,7 @@ export default function Contact() {
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                                 <h3 className="text-2xl font-semibold text-green-800 mb-2">Thank You!</h3>
-                                <p className="text-green-700">Your message has been sent successfully. We'll get back to you soon.</p>
+                                <p className="text-green-700">Your message has been sent successfully. We&apos;ll get back to you soon.</p>
                             </div>
                         ) : (
                             <form onSubmit={handleSubmit} className="space-y-6">
@@ -295,7 +295,7 @@ export default function Contact() {
                                 Can I schedule a demo?
                             </h3>
                             <p className="text-gray-700 leading-relaxed">
-                                Absolutely! We'd love to show you WorkHub in action. Fill out the contact form above
+                                Absolutely! We&apos;d love to show you WorkHub in action. Fill out the contact form above
                                 or email sales@workhub.com to schedule a personalized demo.
                             </p>
                         </div>
@@ -306,7 +306,7 @@ export default function Contact() {
                             </h3>
                             <p className="text-gray-700 leading-relaxed">
                                 We use enterprise-grade cloud infrastructure with data centers in multiple regions.
-                                All data is encrypted at rest and in transit, and we're compliant with GDPR, SOC 2,
+                                All data is encrypted at rest and in transit, and we&apos;re compliant with GDPR, SOC 2,
                                 and other major security standards.
                             </p>
                         </div>

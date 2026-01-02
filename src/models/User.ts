@@ -109,8 +109,8 @@ UserSchema.pre('save', async function (next) {
         const salt = await bcrypt.genSalt(10);
         this.password = await bcrypt.hash(this.password, salt);
         next();
-    } catch (error: any) {
-        next(error);
+    } catch (error: unknown) {
+        next(error instanceof Error ? error : new Error('Unknown error'));
     }
 });
 
@@ -120,7 +120,7 @@ UserSchema.methods.comparePassword = async function (
 ): Promise<boolean> {
     try {
         return await bcrypt.compare(candidatePassword, this.password);
-    } catch (error) {
+    } catch {
         throw new Error('Password comparison failed');
     }
 };

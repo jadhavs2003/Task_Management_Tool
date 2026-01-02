@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/database';
 import { User } from '@/models';
-import { ApiResponse, RegisterFormData } from '@/types';
 
 /**
  * POST /api/auth/register
@@ -15,7 +14,7 @@ export async function POST(request: NextRequest) {
 
         // Parse request body
         const body = await request.json();
-        const { firstName, middleName, lastName, email, password, confirmPassword, mobileNumber, role } = body;
+        const { firstName, middleName, lastName, email, password, confirmPassword, mobileNumber } = body;
 
         // Validation
         if (!firstName || !lastName || !email || !password || !mobileNumber) {
@@ -71,12 +70,13 @@ export async function POST(request: NextRequest) {
             },
             { status: 201 }
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Registration error:', error);
 
         // Handle validation errors
-        if (error.name === 'ValidationError') {
-            const messages = Object.values(error.errors).map((err: any) => err.message);
+        if (error && typeof error === 'object' && 'name' in error && error.name === 'ValidationError' && 'errors' in error) {
+            const validationError = error as { errors: Record<string, { message: string }> };
+            const messages = Object.values(validationError.errors).map((err: { message: string }) => err.message);
             return NextResponse.json(
                 { success: false, message: messages.join(', ') },
                 { status: 400 }
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Handle duplicate key error (email already exists)
-        if (error.code === 11000) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
             return NextResponse.json(
                 { success: false, message: 'User with this email already exists' },
                 { status: 409 }

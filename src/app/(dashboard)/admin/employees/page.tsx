@@ -92,18 +92,18 @@ export default function AdminEmployeesPage() {
         }
 
         // Prepare employee data for Excel
-        const excelData: any[] = [];
+        const excelData: Record<string, string | number>[] = [];
         const columnHeaders = ['S.No', 'Full Name', 'Email', 'Mobile Number', 'Status', 'Joined Date'];
 
         // Add header row
-        const headerRow: any = {};
+        const headerRow: Record<string, string> = {};
         columnHeaders.forEach(header => {
             headerRow[header] = header;
         });
         excelData.push(headerRow);
 
         // Add empty row after header for better readability
-        const emptyRow: any = {};
+        const emptyRow: Record<string, string> = {};
         columnHeaders.forEach(header => {
             emptyRow[header] = '';
         });
@@ -111,7 +111,7 @@ export default function AdminEmployeesPage() {
 
         // Add employee data rows
         employees.forEach((employee, index) => {
-            const row: any = {
+            const row: Record<string, string | number> = {
                 'S.No': index + 1,
                 'Full Name': employee.fullName,
                 'Email': employee.email,

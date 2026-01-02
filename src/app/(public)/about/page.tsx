@@ -24,13 +24,13 @@ export default function About() {
                             Our Mission
                         </h2>
                         <p className="text-gray-700 text-lg leading-relaxed mb-4">
-                            At WorkHub, we believe that productivity shouldn't be complicated. Our mission is to
+                            At WorkHub, we believe that productivity shouldn&apos;t be complicated. Our mission is to
                             provide a task management solution that is powerful yet intuitive, helping teams of
                             all sizes stay organized and focused on what matters most.
                         </p>
                         <p className="text-gray-700 text-lg leading-relaxed">
-                            We're committed to building tools that adapt to your workflow, not the other way
-                            around. Whether you're managing a small project or coordinating across multiple teams,
+                            We&apos;re committed to building tools that adapt to your workflow, not the other way
+                            around. Whether you&apos;re managing a small project or coordinating across multiple teams,
                             WorkHub scales with your needs.
                         </p>
                     </div>
@@ -121,7 +121,7 @@ export default function About() {
                             </div>
                             <h3 className="text-2xl font-semibold text-gray-900 mb-4">Reliability</h3>
                             <p className="text-gray-700 leading-relaxed">
-                                We're committed to providing a stable, dependable platform that you can trust with
+                                We&apos;re committed to providing a stable, dependable platform that you can trust with
                                 your most important work.
                             </p>
                         </div>
@@ -149,7 +149,7 @@ export default function About() {
                         <p>
                             Today, WorkHub serves thousands of teams worldwide, from startups to enterprises. But
                             our mission remains the same: to make task management simple, efficient, and even
-                            enjoyable. We're just getting started, and we're excited to have you on this journey
+                            enjoyable. We&apos;re just getting started, and we&apos;re excited to have you on this journey
                             with us.
                         </p>
                     </div>

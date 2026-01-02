@@ -60,8 +60,9 @@ export async function POST(request: NextRequest) {
             : APP_CONFIG.routes.dashboard.employee;
 
         // Generate JWT token
+        const userId = typeof user._id === 'string' ? user._id : String(user._id);
         const token = generateToken({
-            userId: (user._id as any).toString(),
+            userId,
             email: user.email,
             role: user.role,
             firstName: user.firstName,
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
                 success: true,
                 message: 'Login successful',
                 user: {
-                    userId: (user._id as any).toString(),
+                    userId,
                     email: user.email,
                     role: user.role,
                     firstName: user.firstName,
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
         });
 
         return response;
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Login error:', error);
         return NextResponse.json<AuthResponse>(
             { success: false, message: 'Login failed. Please try again.' },

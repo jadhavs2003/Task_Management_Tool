@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ITask } from '@/models/Task'; // We'll just use the interface structure
 // We can't import Mongoose model in client component easily due to edge cases, so let's define Interface locally or in types
 // Actually I should have a shared type file. I'll define a local interface for now or use the one from api response.
 
